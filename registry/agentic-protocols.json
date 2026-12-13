@@ -1,0 +1,34 @@
+{
+  "schema": "baskon-agentic-protocols/0.1",
+  "name": "Baskon Agentic Commerce Discovery Reference",
+  "version": "0.1",
+  "discoveryFiles": [
+    { "path": "/robots.txt", "purpose": "RFC 9309 crawler access rules", "requirement": "required", "ruleId": "geo.robots_ai_bots" },
+    { "path": "/sitemap.xml", "purpose": "Product and page URLs", "requirement": "required", "ruleId": "seo.sitemap_products" },
+    { "path": "/llms.txt", "purpose": "Voluntary Markdown store map for LLMs", "requirement": "recommended", "ruleId": "geo.llms_txt" },
+    { "path": "/agents.md", "purpose": "Emerging optional instructions file for AI agents", "requirement": "optional", "ruleId": "geo.agents_md" },
+    { "path": "/.well-known/ucp", "purpose": "Universal Commerce Protocol profile", "requirement": "optional", "ruleId": "agentic.ucp_profile" },
+    { "path": "/.well-known/mcp", "purpose": "Proposed read-only Model Context Protocol discovery endpoint", "requirement": "optional", "ruleId": "agentic.mcp_discovery" }
+  ],
+  "recommendedChecks": [
+    "seo.http_reachability",
+    "seo.meta_robots",
+    "geo.robots_ai_bots",
+    "geo.llms_txt",
+    "commerce.product_jsonld",
+    "commerce.offer_fields",
+    "commerce.identifiers",
+    "commerce.shipping_details",
+    "commerce.return_policy",
+    "agentic.ucp_profile"
+  ],
+  "readOnlyPolicy": {
+    "methods": ["GET", "HEAD"],
+    "maxRequestsPerAudit": 15,
+    "minSpacingMs": 2000,
+    "respectsRobotsTxt": true,
+    "stopsOnFirewall": true,
+    "neverRequests": ["cart", "checkout", "orders", "account", "payment"],
+    "neverCalls": ["MCP tools/call", "UCP checkout operations"]
+  }
+}

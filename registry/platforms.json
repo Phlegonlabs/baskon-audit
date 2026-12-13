@@ -1,0 +1,181 @@
+{
+  "schema": "baskon-platforms/0.1",
+  "platforms": [
+    {
+      "id": "Shopify",
+      "productPaths": [
+        "/products/",
+        "/collections/"
+      ],
+      "ownership": {
+        "robots": "merchant",
+        "root_files": "shared",
+        "edge": "platform",
+        "product_schema": "merchant",
+        "protocol": "platform"
+      },
+      "editLocations": {
+        "robotsTxt": "Online Store > Themes > Edit code > Add a new template > robots.txt (templates/robots.txt.liquid).",
+        "llmsTxt": "Upload llms.txt in Content > Files, then add a URL redirect from /llms.txt to the file URL in Online Store > Navigation > URL Redirects.",
+        "jsonld": "Online Store > Themes > Edit code > sections/main-product.liquid, inside the product section (replace any existing Product JSON-LD)."
+      },
+      "wafNotes": "Edge firewall and bot rules are run by Shopify. Report blocked crawlers to Shopify support."
+    },
+    {
+      "id": "SHOPLINE",
+      "productPaths": [
+        "/products/",
+        "/categories/"
+      ],
+      "ownership": {
+        "robots": "platform",
+        "root_files": "shared",
+        "edge": "platform",
+        "product_schema": "merchant",
+        "protocol": "platform"
+      },
+      "editLocations": {
+        "robotsTxt": "SHOPLINE manages robots.txt. Send these rules to SHOPLINE support or check Preferences > SEO.",
+        "llmsTxt": "SHOPLINE serves root files itself. Ask SHOPLINE support to publish /llms.txt for your domain.",
+        "jsonld": "Online Store > Theme > Edit code (or Custom code > Head) on the product page template. If the theme hides this, ask SHOPLINE support."
+      },
+      "wafNotes": "Edge rules are run by SHOPLINE. Ask support to allow the shopping and search crawlers you want."
+    },
+    {
+      "id": "WooCommerce",
+      "productPaths": [
+        "/product/",
+        "/product-category/"
+      ],
+      "ownership": {
+        "robots": "merchant",
+        "root_files": "merchant",
+        "edge": "merchant",
+        "product_schema": "merchant",
+        "protocol": "merchant"
+      },
+      "editLocations": {
+        "robotsTxt": "Edit robots.txt in the web root, or your SEO plugin's robots.txt editor.",
+        "llmsTxt": "Upload llms.txt to the WordPress web root (the folder with wp-config.php).",
+        "jsonld": "Your SEO plugin's schema settings, or the woocommerce_structured_data_product filter in a child theme's functions.php."
+      },
+      "wafNotes": "Check your security plugin, host firewall and CDN bot rules."
+    },
+    {
+      "id": "CYBERBIZ",
+      "productPaths": [
+        "/products/",
+        "/collections/"
+      ],
+      "ownership": {
+        "robots": "platform",
+        "root_files": "shared",
+        "edge": "platform",
+        "product_schema": "merchant",
+        "protocol": "platform"
+      },
+      "editLocations": {
+        "robotsTxt": "CYBERBIZ manages robots.txt. Send these rules to CYBERBIZ support.",
+        "llmsTxt": "CYBERBIZ serves root files itself. Ask CYBERBIZ support to publish /llms.txt.",
+        "jsonld": "CYBERBIZ admin > Store settings > SEO / custom head code on product pages; otherwise ask CYBERBIZ support."
+      },
+      "wafNotes": "Edge rules are run by CYBERBIZ."
+    },
+    {
+      "id": "91APP",
+      "productPaths": [
+        "/SalePage/"
+      ],
+      "ownership": {
+        "robots": "platform",
+        "root_files": "platform",
+        "edge": "platform",
+        "product_schema": "shared",
+        "protocol": "platform"
+      },
+      "editLocations": {
+        "robotsTxt": "91APP manages robots.txt. Send these rules to your 91APP account manager.",
+        "llmsTxt": "91APP serves root files itself. Ask your 91APP account manager to publish /llms.txt.",
+        "jsonld": "91APP manages product templates. Send this JSON-LD to your 91APP account manager."
+      },
+      "wafNotes": "Edge rules are run by 91APP."
+    },
+    {
+      "id": "Wix",
+      "productPaths": [
+        "/product-page/"
+      ],
+      "ownership": {
+        "robots": "merchant",
+        "root_files": "platform",
+        "edge": "platform",
+        "product_schema": "shared",
+        "protocol": "platform"
+      },
+      "editLocations": {
+        "robotsTxt": "Wix dashboard > Marketing & SEO > SEO > Robots.txt editor.",
+        "llmsTxt": "Wix cannot host arbitrary root files. Ask Wix support, or host llms.txt on a subdomain you control.",
+        "jsonld": "Wix dashboard > Marketing & SEO > SEO > SEO Settings > Product pages > Structured data markup."
+      },
+      "wafNotes": "Edge rules are run by Wix."
+    },
+    {
+      "id": "Squarespace",
+      "productPaths": [
+        "/shop/"
+      ],
+      "ownership": {
+        "robots": "shared",
+        "root_files": "platform",
+        "edge": "platform",
+        "product_schema": "shared",
+        "protocol": "platform"
+      },
+      "editLocations": {
+        "robotsTxt": "Squarespace manages robots.txt. Settings > Crawlers controls whether AI crawlers are blocked.",
+        "llmsTxt": "Squarespace cannot host arbitrary root files. Ask Squarespace support.",
+        "jsonld": "Product page settings > Advanced > Page Header Code Injection."
+      },
+      "wafNotes": "Edge rules are run by Squarespace."
+    },
+    {
+      "id": "BigCommerce",
+      "productPaths": [
+        "/"
+      ],
+      "ownership": {
+        "robots": "merchant",
+        "root_files": "shared",
+        "edge": "platform",
+        "product_schema": "merchant",
+        "protocol": "platform"
+      },
+      "editLocations": {
+        "robotsTxt": "Settings > Website > Search Engine Robots.",
+        "llmsTxt": "Upload llms.txt to the store root via WebDAV.",
+        "jsonld": "Storefront > Themes > Advanced > Edit theme files > templates/components/products/schema.html."
+      },
+      "wafNotes": "Edge rules are run by BigCommerce."
+    },
+    {
+      "id": "Custom",
+      "productPaths": [
+        "/products/",
+        "/product/"
+      ],
+      "ownership": {
+        "robots": "merchant",
+        "root_files": "merchant",
+        "edge": "merchant",
+        "product_schema": "merchant",
+        "protocol": "merchant"
+      },
+      "editLocations": {
+        "robotsTxt": "Edit robots.txt in the web root.",
+        "llmsTxt": "Serve llms.txt from the web root so it loads at /llms.txt.",
+        "jsonld": "Your product page template, inside <head> or right before </body>."
+      },
+      "wafNotes": "Check your CDN, firewall and rate limit rules."
+    }
+  ]
+}

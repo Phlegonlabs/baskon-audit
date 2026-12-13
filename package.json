@@ -1,0 +1,59 @@
+{
+  "name": "@baskon/audit",
+  "version": "0.1.2",
+  "description": "Zero-dependency store SEO, GEO, Commerce and Agentic Commerce audit toolkit: library, CLI and read-only MCP server.",
+  "license": "MIT",
+  "type": "module",
+  "homepage": "https://baskon.app/en/open-source",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Phlegonlabs/baskon-audit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Phlegonlabs/baskon-audit/issues"
+  },
+  "keywords": [
+    "seo",
+    "geo",
+    "ecommerce",
+    "mcp",
+    "json-ld",
+    "robots-txt",
+    "llms-txt",
+    "agentic-commerce",
+    "audit",
+    "cli"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "baskon-audit": "src/cli.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./registry": "./src/registry.ts",
+    "./mcp": "./src/mcp.ts"
+  },
+  "files": [
+    "src",
+    "registry",
+    "examples",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "bun": ">=1.3.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "bun run typecheck",
+    "test": "bun test tests",
+    "prepublishOnly": "bun run typecheck && bun test tests"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/bun": "^1.3.14",
+    "typescript": "^5.9.3"
+  }
+}

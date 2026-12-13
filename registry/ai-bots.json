@@ -1,0 +1,18 @@
+{
+  "schema": "baskon-ai-bots/0.1",
+  "checkerTokens": ["baskonbot"],
+  "bots": [
+    { "name": "OAI-SearchBot", "token": "oai-searchbot", "vendor": "OpenAI", "purpose": "search", "recommendedAccess": "allow", "notes": "Indexes pages for ChatGPT search results." },
+    { "name": "GPTBot", "token": "gptbot", "vendor": "OpenAI", "purpose": "training", "recommendedAccess": "owner_choice", "notes": "Collects content that may train models. Blocking it is a business decision, not a gap." },
+    { "name": "ChatGPT-User", "token": "chatgpt-user", "vendor": "OpenAI", "purpose": "user_fetch", "recommendedAccess": "allow", "notes": "Fetches a page when a person asks ChatGPT about it. OpenAI notes robots.txt may not apply to user-initiated fetches." },
+    { "name": "PerplexityBot", "token": "perplexitybot", "vendor": "Perplexity", "purpose": "search", "recommendedAccess": "allow", "notes": "Indexes pages for Perplexity answers." },
+    { "name": "Perplexity-User", "token": "perplexity-user", "vendor": "Perplexity", "purpose": "user_fetch", "recommendedAccess": "allow", "notes": "User-initiated fetches. Perplexity notes it generally does not follow robots.txt for these." },
+    { "name": "ClaudeBot", "token": "claudebot", "vendor": "Anthropic", "purpose": "training", "recommendedAccess": "owner_choice", "notes": "Collects content that may train models." },
+    { "name": "Claude-SearchBot", "token": "claude-searchbot", "vendor": "Anthropic", "purpose": "search", "recommendedAccess": "allow", "notes": "Indexes pages to answer search questions in Claude." },
+    { "name": "Google-Extended", "token": "google-extended", "vendor": "Google", "purpose": "training", "recommendedAccess": "owner_choice", "notes": "A robots.txt control token, not a separate crawler. It does not affect Google Search inclusion." },
+    { "name": "Googlebot", "token": "googlebot", "vendor": "Google", "purpose": "search", "recommendedAccess": "allow", "notes": "Google Search crawler." },
+    { "name": "Applebot-Extended", "token": "applebot-extended", "vendor": "Apple", "purpose": "training", "recommendedAccess": "owner_choice", "notes": "A robots.txt control token for how Applebot data is used to train models." },
+    { "name": "Amazonbot", "token": "amazonbot", "vendor": "Amazon", "purpose": "shopping", "recommendedAccess": "allow", "notes": "Amazon crawler used to answer questions and improve Amazon services." },
+    { "name": "Bytespider", "token": "bytespider", "vendor": "ByteDance", "purpose": "training", "recommendedAccess": "owner_choice", "notes": "ByteDance crawler. Rate limit or block at the edge if it does not honor your rules." }
+  ]
+}

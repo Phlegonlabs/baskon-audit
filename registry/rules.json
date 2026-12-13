@@ -1,0 +1,207 @@
+{
+  "schema": "baskon-rules/0.1",
+  "rules": [
+    {
+      "id": "seo.http_reachability",
+      "pack": "seo",
+      "title": "Page answers an honest crawler",
+      "description": "The page returns a 2xx status over HTTPS to an identified crawler.",
+      "defaultOwner": "merchant",
+      "ownershipArea": "edge",
+      "severity": "error",
+      "fix": "Return 200 over HTTPS and allow identified crawlers through firewall and rate limit rules."
+    },
+    {
+      "id": "seo.title_meta",
+      "pack": "seo",
+      "title": "Title and meta description",
+      "description": "Each page has a <title> and a meta description.",
+      "defaultOwner": "merchant",
+      "severity": "warning",
+      "fix": "Write a unique title and meta description for the page."
+    },
+    {
+      "id": "seo.canonical_hreflang",
+      "pack": "seo",
+      "title": "Canonical and hreflang",
+      "description": "An absolute canonical URL is declared and any hreflang alternates are valid absolute URLs.",
+      "defaultOwner": "merchant",
+      "severity": "warning",
+      "fix": "Add <link rel=\"canonical\"> with an absolute URL and use valid language codes in hreflang."
+    },
+    {
+      "id": "seo.meta_robots",
+      "pack": "seo",
+      "title": "Indexing is not switched off",
+      "description": "No noindex in meta robots or the X-Robots-Tag header.",
+      "defaultOwner": "merchant",
+      "severity": "error",
+      "fix": "Remove noindex from pages that should be found."
+    },
+    {
+      "id": "seo.heading_h1",
+      "pack": "seo",
+      "title": "Main heading",
+      "description": "The page has a non-empty <h1>.",
+      "defaultOwner": "merchant",
+      "severity": "warning",
+      "fix": "Add one descriptive <h1>."
+    },
+    {
+      "id": "seo.ssr_raw_html",
+      "pack": "seo",
+      "title": "Content is in the raw HTML",
+      "description": "Main text is present without running JavaScript.",
+      "defaultOwner": "merchant",
+      "severity": "error",
+      "fix": "Server-render or pre-render the page text. Many crawlers do not run JavaScript."
+    },
+    {
+      "id": "seo.sitemap_products",
+      "pack": "seo",
+      "title": "Sitemap lists product URLs",
+      "description": "An XML sitemap lists product pages.",
+      "defaultOwner": "merchant",
+      "ownershipArea": "root_files",
+      "severity": "warning",
+      "fix": "Publish a sitemap with product URLs and declare it in robots.txt."
+    },
+    {
+      "id": "geo.robots_ai_bots",
+      "pack": "geo",
+      "title": "Shopping and search AI crawlers are allowed",
+      "description": "robots.txt lets search, user-fetch and shopping agents read the path. Training crawlers are the owner's choice.",
+      "defaultOwner": "merchant",
+      "ownershipArea": "robots",
+      "severity": "error",
+      "fix": "Allow the search, user-fetch and shopping agents on product paths."
+    },
+    {
+      "id": "geo.llms_txt",
+      "pack": "geo",
+      "title": "llms.txt summary",
+      "description": "/llms.txt is a Markdown summary with a title, a summary, sections and absolute HTTPS links. It is a community proposal, not a ranking signal.",
+      "defaultOwner": "merchant",
+      "ownershipArea": "root_files",
+      "severity": "warning",
+      "fix": "Publish /llms.txt with a title, a short summary and links to products and policies."
+    },
+    {
+      "id": "geo.agents_md",
+      "pack": "geo",
+      "title": "agents.md (optional)",
+      "description": "/agents.md gives AI agents usage instructions.",
+      "defaultOwner": "merchant",
+      "ownershipArea": "root_files",
+      "severity": "info",
+      "fix": "Optional: publish /agents.md describing what agents may do."
+    },
+    {
+      "id": "geo.entity_schema",
+      "pack": "geo",
+      "title": "Entity structured data",
+      "description": "JSON-LD identifies the organization or page type (Organization, FAQPage, HowTo, TechArticle, BreadcrumbList).",
+      "defaultOwner": "merchant",
+      "severity": "warning",
+      "fix": "Add Organization JSON-LD to the site and BreadcrumbList or FAQPage where the content matches."
+    },
+    {
+      "id": "geo.answer_extractability",
+      "pack": "geo",
+      "title": "A quotable answer is on the page",
+      "description": "The raw HTML has a heading, a description and a self-contained paragraph an assistant can quote.",
+      "defaultOwner": "merchant",
+      "severity": "warning",
+      "fix": "Open the page with a short paragraph that states what it is and for whom."
+    },
+    {
+      "id": "commerce.product_jsonld",
+      "pack": "commerce",
+      "title": "Product JSON-LD",
+      "description": "Product pages carry Product or ProductGroup JSON-LD with a name and an offer.",
+      "defaultOwner": "merchant",
+      "ownershipArea": "product_schema",
+      "severity": "error",
+      "fix": "Add Product JSON-LD to the product template."
+    },
+    {
+      "id": "commerce.offer_fields",
+      "pack": "commerce",
+      "title": "Price, currency and availability",
+      "description": "Offers state price, ISO 4217 currency and availability.",
+      "defaultOwner": "merchant",
+      "ownershipArea": "product_schema",
+      "severity": "error",
+      "fix": "Fill offers.price, offers.priceCurrency and offers.availability."
+    },
+    {
+      "id": "commerce.identifiers",
+      "pack": "commerce",
+      "title": "Product identifiers",
+      "description": "Products carry a brand and a GTIN or MPN.",
+      "defaultOwner": "merchant",
+      "ownershipArea": "product_schema",
+      "severity": "warning",
+      "fix": "Add your real barcode (GTIN) or MPN and the brand. Never invent one."
+    },
+    {
+      "id": "commerce.price_alignment",
+      "pack": "commerce",
+      "title": "Visible price matches structured price",
+      "description": "The price shoppers see equals the price in JSON-LD.",
+      "defaultOwner": "merchant",
+      "ownershipArea": "product_schema",
+      "severity": "error",
+      "fix": "Generate both prices from the same source."
+    },
+    {
+      "id": "commerce.shipping_details",
+      "pack": "commerce",
+      "title": "Shipping details",
+      "description": "Offers or feed rows declare shipping.",
+      "defaultOwner": "merchant",
+      "ownershipArea": "product_schema",
+      "severity": "warning",
+      "fix": "Add OfferShippingDetails with your real rates and regions."
+    },
+    {
+      "id": "commerce.return_policy",
+      "pack": "commerce",
+      "title": "Return policy",
+      "description": "Offers declare a MerchantReturnPolicy.",
+      "defaultOwner": "merchant",
+      "ownershipArea": "product_schema",
+      "severity": "warning",
+      "fix": "Add MerchantReturnPolicy with your real return window."
+    },
+    {
+      "id": "commerce.feed_consistency",
+      "pack": "commerce",
+      "title": "Feed agrees with itself and the page",
+      "description": "Items matched by SKU or URL state the same price, currency and availability.",
+      "defaultOwner": "merchant",
+      "severity": "warning",
+      "fix": "Export the feed and the page from the same product data."
+    },
+    {
+      "id": "agentic.ucp_profile",
+      "pack": "agentic",
+      "title": "UCP profile",
+      "description": "/.well-known/ucp returns a JSON profile.",
+      "defaultOwner": "merchant",
+      "ownershipArea": "protocol",
+      "severity": "info",
+      "fix": "On hosted platforms this comes from the platform. Otherwise publish a UCP profile when you support it."
+    },
+    {
+      "id": "agentic.mcp_discovery",
+      "pack": "agentic",
+      "title": "MCP discovery (read only)",
+      "description": "/.well-known/mcp returns a JSON declaration. The audit reads it and never calls a tool.",
+      "defaultOwner": "merchant",
+      "ownershipArea": "protocol",
+      "severity": "info",
+      "fix": "Optional: publish an MCP declaration if you run a server."
+    }
+  ]
+}

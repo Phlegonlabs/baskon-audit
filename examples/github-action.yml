@@ -1,0 +1,66 @@
+# Copy to .github/workflows/store-audit.yml in your repository.
+#
+# Runs the published MIT @baskon/audit CLI from npm using Bun 1.3+.
+# Pin the version below when upgrading so CI stays deterministic.
+#
+# Set the repository variable STORE_URL, e.g. https://shop.example
+
+name: Store audit
+
+on:
+  workflow_dispatch:
+  pull_request:
+  schedule:
+    - cron: "17 3 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write # upload SARIF to code scanning
+      pull-requests: write # post the Markdown brief
+    env:
+      STORE_URL: ${{ vars.STORE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.2"
+
+      # One crawl writes every output, so the store is only visited once.
+      # To audit built HTML instead of the live store, use:
+      #   html dist/products/example.html --origin "$STORE_URL"
+      - name: Run baskon-audit
+        run: >
+          bunx @baskon/audit@0.1.2 check "$STORE_URL"
+          --format table
+          --sarif-out baskon-audit.sarif
+          --markdown-out baskon-audit.md
+          --fail-on gap
+
+      - name: Add the developer brief to the job summary
+        if: ${{ !cancelled() && hashFiles('baskon-audit.md') != '' }}
+        run: cat baskon-audit.md >> "$GITHUB_STEP_SUMMARY"
+
+      # URL audits report under the synthetic path audit-target/<host>/..., so
+      # code scanning lists the alerts without a source preview.
+      - name: Upload SARIF
+        if: ${{ !cancelled() && hashFiles('baskon-audit.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: baskon-audit.sarif
+          category: baskon-audit
+
+      # Forks get a read-only token, so they see the job summary only.
+      - name: Comment the brief on the pull request
+        if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository && hashFiles('baskon-audit.md') != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: gh pr comment "$PR_NUMBER" --body-file baskon-audit.md --edit-last --create-if-none
