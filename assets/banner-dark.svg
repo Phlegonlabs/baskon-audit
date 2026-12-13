@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" fill="none" role="img" aria-label="@baskon/audit — See what AI shopping agents read, in CLI and MCP">
+  <defs>
+    <clipPath id="card-clip-dark">
+      <rect x="676" y="34" width="552" height="332" rx="14"/>
+    </clipPath>
+    <filter id="card-shadow-dark" x="652" y="18" width="600" height="376" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <!-- Outer Canvas -->
+  <rect x="0.5" y="0.5" width="1279" height="399" rx="18" fill="#121413" stroke="#2C312E"/>
+
+  <!-- Subtle architectural grid lines -->
+  <g stroke="#1F2421" stroke-width="1">
+    <line x1="640" y1="1" x2="640" y2="399"/>
+    <line x1="1" y1="336" x2="640" y2="336"/>
+  </g>
+
+  <!-- Brand Lockup -->
+  <g transform="translate(52, 42)">
+    <g transform="scale(0.5625)">
+      <path d="M10 34.5V12C10 8.686 12.686 6 16 6H34.5C44.5 6 51 11.4 51 19.6C51 25.1 47.7 29.7 41.8 31.6L35.4 25.2C39.2 24.3 41.8 22.2 41.8 19.5C41.8 16.1 39 14.2 34 14.2H19V25.5L10 34.5Z" fill="#EEF0EA"/>
+      <path d="M11.6 41.4L26.8 26.2C30.4 22.6 35 21.2 40.2 21.6C50 22.4 55.8 29.6 55.8 39.2C55.8 50.4 47.4 58 35.5 58H16.5C11.8 58 9.2 54.7 9.2 49.8V46.6C9.2 44.5 10.1 42.9 11.6 41.4Z" fill="#EEF0EA"/>
+      <path d="M22.2 46.2L33.2 35.2C35.4 33 38.5 32.4 41.3 33.3C44.8 34.5 46.2 37.8 45.6 41.3C44.9 45.3 41.4 48.2 35.6 48.2H23.6C21.6 48.2 20.8 47.6 22.2 46.2Z" fill="#C9F238"/>
+    </g>
+    <text x="48" y="26" fill="#EEF0EA" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" letter-spacing="-0.02em">Baskon</text>
+    <rect x="148" y="5" width="126" height="28" rx="6" fill="#1A1D1B" stroke="#2C312E"/>
+    <text x="211" y="23" text-anchor="middle" fill="#D6DCD4" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="13" font-weight="600">@baskon/audit</text>
+    <rect x="284" y="5" width="54" height="28" rx="6" fill="#26300D" stroke="#6E8A12"/>
+    <text x="311" y="23" text-anchor="middle" fill="#C9F238" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="12" font-weight="700">MIT</text>
+  </g>
+
+  <!-- Hero Headline -->
+  <text x="52" y="144" fill="#EEF0EA" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="41" font-weight="800" letter-spacing="-0.03em">See what AI shopping</text>
+  <text x="52" y="194" fill="#EEF0EA" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="41" font-weight="800" letter-spacing="-0.03em">agents read — <tspan fill="#9EA89D">in CLI &amp; MCP.</tspan></text>
+
+  <!-- Value Proposition -->
+  <text x="52" y="244" fill="#CBD2C9" font-family="'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="400">Zero-dependency store SEO, GEO, Commerce JSON-LD &amp; Agentic</text>
+  <text x="52" y="270" fill="#CBD2C9" font-family="'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="400">Commerce audits. Evidence and fix owners — never an arbitrary score.</text>
+
+  <!-- Quickstart Pill -->
+  <rect x="52" y="290" width="444" height="32" rx="6" fill="#0B0D0C" stroke="#2E3431"/>
+  <text x="68" y="311" fill="#C9F238" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="13" font-weight="700">$</text>
+  <text x="84" y="311" fill="#F2F5F8" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="13" font-weight="500">bunx @baskon/audit check https://shop.example</text>
+
+  <!-- Bottom Meta Strip -->
+  <text x="52" y="372" fill="#9EA89D" font-family="'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">0 runtime deps   ·   21 rules   ·   12 AI crawlers   ·   8 MCP tools   ·   22 languages</text>
+
+  <!-- Right Panel: Agent Readout Card -->
+  <g filter="url(#card-shadow-dark)">
+    <rect x="676" y="34" width="552" height="332" rx="14" fill="#1A1D1B" stroke="#2E3431"/>
+  </g>
+  <g clip-path="url(#card-clip-dark)">
+    <!-- Card Header -->
+    <rect x="676" y="34" width="552" height="46" fill="#1A1D1B"/>
+    <text x="698" y="62" fill="#EEF0EA" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Agent Readout — Marlow Linen</text>
+    <rect x="1104" y="45" width="104" height="24" rx="5" fill="#121413" stroke="#2E3431"/>
+    <text x="1156" y="61" text-anchor="middle" fill="#CBD2C9" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600">13 / 15 GET</text>
+
+    <!-- Terminal Body -->
+    <rect x="676" y="80" width="552" height="226" fill="#0C0E0D"/>
+
+    <text x="698" y="108" fill="#B0B8AF" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="12.5">GET /robots.txt -&gt; 200</text>
+
+    <!-- Gap highlight -->
+    <rect x="696" y="118" width="320" height="26" rx="5" fill="#45191A" stroke="#7F1D1D"/>
+    <text x="708" y="135" fill="#FECACA" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="12" font-weight="600">L14  Disallow: /  (OAI-SearchBot · gap)</text>
+
+    <text x="698" y="168" fill="#B0B8AF" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="12.5">GET /products/waxed-canvas-tote -&gt; 200</text>
+    <text x="714" y="191" fill="#F2F5F8" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="12.5">"@type": "Product",  "price": "64.00",</text>
+
+    <!-- Copy-ready patch diff lines -->
+    <rect x="710" y="201" width="204" height="22" rx="4" fill="#1D2A10" stroke="#4D6610"/>
+    <text x="720" y="216" fill="#C9F238" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="12" font-weight="600">+"priceCurrency": "USD",</text>
+
+    <rect x="710" y="227" width="224" height="22" rx="4" fill="#1D2A10" stroke="#4D6610"/>
+    <text x="720" y="242" fill="#C9F238" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="12" font-weight="600">+"availability": "InStock",</text>
+
+    <rect x="710" y="253" width="248" height="22" rx="4" fill="#1D2A10" stroke="#4D6610"/>
+    <text x="720" y="268" fill="#C9F238" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="12" font-weight="600">+"shippingDetails": "$8.00 US"</text>
+
+    <text x="698" y="294" fill="#B0B8AF" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="12">GET /.well-known/ucp -&gt; 404  (platform · info)</text>
+
+    <!-- 4-Pack Footer Strip -->
+    <rect x="676" y="306" width="552" height="60" fill="#1A1D1B"/>
+    <line x1="676" y1="306" x2="1228" y2="306" stroke="#2E3431"/>
+    <line x1="814" y1="306" x2="814" y2="366" stroke="#2C312E"/>
+    <line x1="952" y1="306" x2="952" y2="366" stroke="#2C312E"/>
+    <line x1="1090" y1="306" x2="1090" y2="366" stroke="#2C312E"/>
+
+    <text x="696" y="330" fill="#EEF0EA" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">SEO</text>
+    <text x="696" y="350" fill="#86EFAC" font-family="'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600">6 pass · 1 gap</text>
+
+    <text x="834" y="330" fill="#EEF0EA" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">GEO</text>
+    <text x="834" y="350" fill="#FCA5A5" font-family="'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600">1 gap · merchant</text>
+
+    <text x="972" y="330" fill="#EEF0EA" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">Commerce</text>
+    <text x="972" y="350" fill="#FCA5A5" font-family="'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600">2 gaps · patch</text>
+
+    <text x="1110" y="330" fill="#EEF0EA" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">Agentic</text>
+    <text x="1110" y="350" fill="#FCD34D" font-family="'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600">Platform · info</text>
+  </g>
+</svg>

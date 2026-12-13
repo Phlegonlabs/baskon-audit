@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes to `@baskon/audit` are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- Adaptive light/dark SVG visuals (`assets/banner-*.svg`, `assets/surfaces-*.svg`, `assets/packs-*.svg`) and GitHub social preview (`assets/social-preview.png`).
+- Multilingual documentation in all 22 Baskon languages under `docs/i18n/` (including RTL layouts for Arabic and Hebrew).
+- GitHub community files: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, structured issue forms, and pull request template.
+
+## [0.1.2] - 2026-12-13
+
+### Added
+- Initial public GitHub release of `Phlegonlabs/baskon-audit` synced with `@baskon/audit@0.1.2` on npm.
+- Repository metadata (`repository`, `homepage`, `bugs`), `SECURITY.md`, and GitHub Actions verification CI.
+- 21 modular rules across `seo`, `geo`, `commerce`, and `agentic` packs, 12 AI crawler definitions, and 9-platform ownership registry.
+- Strictly read-only 8-tool MCP stdio server (`audit_url`, `audit_html`, `audit_robots`, `audit_llms_txt`, `audit_feed`, `compare_offers`, `list_rules`, `get_registry`) with SSRF IP pinning and politeness caps.

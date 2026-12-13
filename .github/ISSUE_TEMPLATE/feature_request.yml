@@ -1,0 +1,19 @@
+name: Feature or translation request
+description: Propose a new check, output format, MCP improvement, or README translation improvement
+title: "[feat]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What store audit or CI/MCP workflow gap are you trying to solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed design
+      description: Keep in mind @baskon/audit stays MIT, zero-runtime-dependency, read-only, and evidence-first (no arbitrary scores).
+    validations:
+      required: true

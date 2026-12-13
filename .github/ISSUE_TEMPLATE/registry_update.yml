@@ -1,0 +1,30 @@
+name: Registry update (AI bot, platform, or rule)
+description: Suggest an update to ai-bots.json, platforms.json, rules.json, or agentic-protocols.json
+title: "[registry]: "
+labels: ["registry"]
+body:
+  - type: dropdown
+    id: target
+    attributes:
+      label: Registry file
+      options:
+        - registry/ai-bots.json (AI crawler)
+        - registry/platforms.json (Commerce platform ownership / admin paths)
+        - registry/rules.json (Audit rule)
+        - registry/agentic-protocols.json (Discovery protocol)
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Proposed change
+      description: Describe the crawler token, platform capability change, or rule adjustment.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Official documentation or evidence URL
+      description: Link to vendor docs, RFC, or observable storefront behavior.
+    validations:
+      required: true

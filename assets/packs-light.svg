@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 264" width="1280" height="264" fill="none" role="img" aria-label="Four modular rule packs totaling 21 evidence-backed rules: seo, geo, commerce, and agentic">
+  <rect x="0.5" y="0.5" width="1279" height="263" rx="16" fill="#F7F7F4" stroke="#DCDED7"/>
+
+  <!-- Pack 1: SEO -->
+  <rect x="28" y="26" width="292" height="170" rx="12" fill="#FFFFFF" stroke="#DCDED7"/>
+  <rect x="48" y="44" width="52" height="24" rx="5" fill="#111312"/>
+  <text x="74" y="60" text-anchor="middle" fill="#FFFFFF" font-family="'JetBrains Mono', Consolas, monospace" font-size="12" font-weight="700">seo</text>
+  <rect x="234" y="44" width="66" height="24" rx="5" fill="#F3F4EF" stroke="#DCDED7"/>
+  <text x="267" y="60" text-anchor="middle" fill="#39423D" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="600">7 rules</text>
+  <text x="48" y="96" fill="#111312" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="700">Reachability &amp; Raw HTML</text>
+  <text x="48" y="120" fill="#39423D" font-family="'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.5">HTTPS 2xx, title &amp; meta, canonical,</text>
+  <text x="48" y="138" fill="#39423D" font-family="'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.5">hreflang, noindex, H1, SSR text,</text>
+  <text x="48" y="156" fill="#39423D" font-family="'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.5">and product URLs in XML sitemap.</text>
+  <text x="48" y="182" fill="#59625D" font-family="'JetBrains Mono', Consolas, monospace" font-size="11">owner: merchant / platform</text>
+
+  <!-- Pack 2: GEO -->
+  <rect x="338" y="26" width="292" height="170" rx="12" fill="#FFFFFF" stroke="#DCDED7"/>
+  <rect x="358" y="44" width="52" height="24" rx="5" fill="#111312"/>
+  <text x="384" y="60" text-anchor="middle" fill="#C9F238" font-family="'JetBrains Mono', Consolas, monospace" font-size="12" font-weight="700">geo</text>
+  <rect x="544" y="44" width="66" height="24" rx="5" fill="#F3F4EF" stroke="#DCDED7"/>
+  <text x="577" y="60" text-anchor="middle" fill="#39423D" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="600">5 rules</text>
+  <text x="358" y="96" fill="#111312" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="700">AI Search &amp; Crawler Gates</text>
+  <text x="358" y="120" fill="#39423D" font-family="'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.5">robots.txt across 12 AI crawlers,</text>
+  <text x="358" y="138" fill="#39423D" font-family="'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.5">/llms.txt, /agents.md, entity schema,</text>
+  <text x="358" y="156" fill="#39423D" font-family="'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.5">and quotable answer extractability.</text>
+  <text x="358" y="182" fill="#59625D" font-family="'JetBrains Mono', Consolas, monospace" font-size="11">training block != gap</text>
+
+  <!-- Pack 3: Commerce -->
+  <rect x="648" y="26" width="292" height="170" rx="12" fill="#FFFFFF" stroke="#DCDED7"/>
+  <rect x="668" y="44" width="90" height="24" rx="5" fill="#111312"/>
+  <text x="713" y="60" text-anchor="middle" fill="#FFFFFF" font-family="'JetBrains Mono', Consolas, monospace" font-size="12" font-weight="700">commerce</text>
+  <rect x="854" y="44" width="66" height="24" rx="5" fill="#F3F4EF" stroke="#DCDED7"/>
+  <text x="887" y="60" text-anchor="middle" fill="#39423D" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="600">7 rules</text>
+  <text x="668" y="96" fill="#111312" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="700">Offers, Schema &amp; Feeds</text>
+  <text x="668" y="120" fill="#39423D" font-family="'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.5">Product JSON-LD, price &amp; ISO currency,</text>
+  <text x="668" y="138" fill="#39423D" font-family="'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.5">GTIN/MPN, visible price alignment,</text>
+  <text x="668" y="156" fill="#39423D" font-family="'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.5">shipping, returns &amp; GMC feed sync.</text>
+  <text x="668" y="182" fill="#59625D" font-family="'JetBrains Mono', Consolas, monospace" font-size="11">copy-ready patches</text>
+
+  <!-- Pack 4: Agentic -->
+  <rect x="958" y="26" width="294" height="170" rx="12" fill="#FFFFFF" stroke="#DCDED7"/>
+  <rect x="978" y="44" width="76" height="24" rx="5" fill="#ECF9C4" stroke="#A9CF1D"/>
+  <text x="1016" y="60" text-anchor="middle" fill="#111312" font-family="'JetBrains Mono', Consolas, monospace" font-size="12" font-weight="700">agentic</text>
+  <rect x="1136" y="44" width="96" height="24" rx="5" fill="#F3F4EF" stroke="#DCDED7"/>
+  <text x="1184" y="60" text-anchor="middle" fill="#39423D" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="600">2 rules · info</text>
+  <text x="978" y="96" fill="#111312" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="700">Emerging Discovery</text>
+  <text x="978" y="120" fill="#39423D" font-family="'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.5">/.well-known/ucp commerce profile</text>
+  <text x="978" y="138" fill="#39423D" font-family="'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.5">and read-only /.well-known/mcp</text>
+  <text x="978" y="156" fill="#39423D" font-family="'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.5">declarations (never invokes tools).</text>
+  <text x="978" y="182" fill="#59625D" font-family="'JetBrains Mono', Consolas, monospace" font-size="11">info severity · never fails CI</text>
+
+  <!-- Bottom Status & Owner Legend -->
+  <rect x="28" y="212" width="1224" height="32" rx="8" fill="#FFFFFF" stroke="#DCDED7"/>
+  <text x="46" y="232" fill="#111312" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="700">Statuses:</text>
+  <rect x="112" y="219" width="46" height="18" rx="4" fill="#DCFCE7"/><text x="135" y="232" text-anchor="middle" fill="#166534" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="600">pass</text>
+  <rect x="166" y="219" width="40" height="18" rx="4" fill="#FEE2E2"/><text x="186" y="232" text-anchor="middle" fill="#991B1B" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="600">gap</text>
+  <rect x="214" y="219" width="64" height="18" rx="4" fill="#FEF3C7"/><text x="246" y="232" text-anchor="middle" fill="#854D0E" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="600">unknown</text>
+  <rect x="286" y="219" width="64" height="18" rx="4" fill="#E7E5E4"/><text x="318" y="232" text-anchor="middle" fill="#292524" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="600">blocked</text>
+  <rect x="358" y="219" width="90" height="18" rx="4" fill="#FFEDD5"/><text x="403" y="232" text-anchor="middle" fill="#9A3412" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="600">unreachable</text>
+  <rect x="456" y="219" width="108" height="18" rx="4" fill="#EEF0EB"/><text x="510" y="232" text-anchor="middle" fill="#39423D" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="600">not_applicable</text>
+
+  <text x="802" y="232" fill="#111312" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="700">Fix Owners:</text>
+  <text x="884" y="232" fill="#39423D" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5">merchant · platform · shared · unknown</text>
+</svg>

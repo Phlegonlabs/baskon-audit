@@ -1,0 +1,42 @@
+name: Bug report
+description: Report a bug in the CLI, library, parsers, or read-only MCP server
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! For security issues, please use [GitHub Security Advisories](https://github.com/Phlegonlabs/baskon-audit/security/advisories/new) instead.
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Affected surface
+      options:
+        - CLI (baskon-audit)
+        - Read-only MCP server
+        - Library API (@baskon/audit)
+        - Open Registry (@baskon/audit/registry)
+        - GitHub Actions workflow
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Package & Bun version
+      placeholder: "@baskon/audit@0.1.2, Bun 1.4.2, macOS/Windows/Linux"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Command, input snippet (HTML / robots.txt / llms.txt / feed), or MCP payload. Redact private tokens.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs. observed behavior
+    validations:
+      required: true

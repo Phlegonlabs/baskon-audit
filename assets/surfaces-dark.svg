@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 356" width="1280" height="356" fill="none" role="img" aria-label="One open engine, three surfaces: Browser Workbench, CLI and GitHub CI, and Read-only MCP Server">
+  <defs>
+    <clipPath id="hub-clip-d"><rect x="32" y="24" width="1216" height="72" rx="12"/></clipPath>
+  </defs>
+  <rect x="0.5" y="0.5" width="1279" height="355" rx="16" fill="#121413" stroke="#2C312E"/>
+
+  <!-- Top Full-Width Engine Hub -->
+  <g clip-path="url(#hub-clip-d)">
+    <rect x="32" y="24" width="1216" height="72" fill="#0B0D0C"/>
+    <rect x="32" y="24" width="6" height="72" fill="#C9F238"/>
+  </g>
+  <rect x="32.5" y="24.5" width="1215" height="71" rx="12" stroke="#2E3431"/>
+  <g transform="translate(56, 45) scale(0.45)">
+    <path d="M10 34.5V12C10 8.686 12.686 6 16 6H34.5C44.5 6 51 11.4 51 19.6C51 25.1 47.7 29.7 41.8 31.6L35.4 25.2C39.2 24.3 41.8 22.2 41.8 19.5C41.8 16.1 39 14.2 34 14.2H19V25.5L10 34.5Z" fill="#EEF0EA"/>
+    <path d="M11.6 41.4L26.8 26.2C30.4 22.6 35 21.2 40.2 21.6C50 22.4 55.8 29.6 55.8 39.2C55.8 50.4 47.4 58 35.5 58H16.5C11.8 58 9.2 54.7 9.2 49.8V46.6C9.2 44.5 10.1 42.9 11.6 41.4Z" fill="#EEF0EA"/>
+    <path d="M22.2 46.2L33.2 35.2C35.4 33 38.5 32.4 41.3 33.3C44.8 34.5 46.2 37.8 45.6 41.3C44.9 45.3 41.4 48.2 35.6 48.2H23.6C21.6 48.2 20.8 47.6 22.2 46.2Z" fill="#C9F238"/>
+  </g>
+  <text x="98" y="57" fill="#F2F5F8" font-family="'JetBrains Mono', Consolas, monospace" font-size="16" font-weight="700">@baskon/audit</text>
+  <text x="98" y="77" fill="#B0B8AF" font-family="'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13">Single MIT Audit Engine &amp; Open Registry — shared 1-to-1 across web, CLI/CI, and MCP</text>
+
+  <!-- Hub Spec Chips -->
+  <rect x="854" y="48" width="76" height="26" rx="5" fill="#181B19" stroke="#2E3431"/>
+  <text x="892" y="65" text-anchor="middle" fill="#F2F5F8" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5" font-weight="600">0 deps</text>
+  <rect x="938" y="48" width="84" height="26" rx="5" fill="#181B19" stroke="#2E3431"/>
+  <text x="980" y="65" text-anchor="middle" fill="#F2F5F8" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5" font-weight="600">21 rules</text>
+  <rect x="1030" y="48" width="96" height="26" rx="5" fill="#181B19" stroke="#2E3431"/>
+  <text x="1078" y="65" text-anchor="middle" fill="#F2F5F8" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5" font-weight="600">12 AI bots</text>
+  <rect x="1134" y="48" width="92" height="26" rx="5" fill="#26300D" stroke="#6E8A12"/>
+  <text x="1180" y="65" text-anchor="middle" fill="#C9F238" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5" font-weight="700">Bun 1.3+</text>
+
+  <!-- 3-Way Bus Connectors -->
+  <g stroke="#59625D" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M640 96 V114"/>
+    <path d="M226 114 H1054"/>
+    <path d="M226 114 V134"/>
+    <path d="M640 114 V134"/>
+    <path d="M1054 114 V134"/>
+    <path d="M221 129 L226 135 L231 129"/>
+    <path d="M635 129 L640 135 L645 129"/>
+    <path d="M1049 129 L1054 135 L1059 129"/>
+  </g>
+
+  <!-- Surface 01: Browser Workbench -->
+  <rect x="32" y="142" width="388" height="142" rx="12" fill="#1A1D1B" stroke="#2C312E"/>
+  <text x="54" y="170" fill="#9EA89D" font-family="'JetBrains Mono', Consolas, monospace" font-size="12" font-weight="700">01</text>
+  <rect x="304" y="154" width="96" height="22" rx="5" fill="#121413" stroke="#2E3431"/>
+  <text x="352" y="169" text-anchor="middle" fill="#CBD2C9" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="600">baskon.app</text>
+  <text x="54" y="200" fill="#EEF0EA" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="17" font-weight="700">Browser Workbench</text>
+  <text x="54" y="222" fill="#CBD2C9" font-family="'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13">Zero-upload offline tools in 22 languages.</text>
+  <rect x="54" y="236" width="344" height="32" rx="6" fill="#121413" stroke="#2C312E"/>
+  <text x="66" y="256" fill="#EEF0EA" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5">robots · JSON-LD · offers · llms.txt · feed</text>
+
+  <!-- Surface 02: CLI & GitHub CI -->
+  <rect x="446" y="142" width="388" height="142" rx="12" fill="#1A1D1B" stroke="#2C312E"/>
+  <text x="468" y="170" fill="#9EA89D" font-family="'JetBrains Mono', Consolas, monospace" font-size="12" font-weight="700">02</text>
+  <rect x="734" y="154" width="80" height="22" rx="5" fill="#26300D" stroke="#6E8A12"/>
+  <text x="774" y="169" text-anchor="middle" fill="#C9F238" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="700">CLI + CI</text>
+  <text x="468" y="200" fill="#EEF0EA" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="17" font-weight="700">Terminal &amp; GitHub CI</text>
+  <text x="468" y="222" fill="#CBD2C9" font-family="'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13">Gate store PRs with SARIF 2.1.0 &amp; briefs.</text>
+  <rect x="468" y="236" width="344" height="32" rx="6" fill="#121413" stroke="#2C312E"/>
+  <text x="480" y="256" fill="#EEF0EA" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5">bunx @baskon/audit check --fail-on gap</text>
+
+  <!-- Surface 03: Read-only MCP Server -->
+  <rect x="860" y="142" width="388" height="142" rx="12" fill="#0B0D0C" stroke="#6E8A12"/>
+  <text x="882" y="170" fill="#C9F238" font-family="'JetBrains Mono', Consolas, monospace" font-size="12" font-weight="700">03</text>
+  <rect x="1126" y="154" width="102" height="22" rx="5" fill="#26300D" stroke="#6E8A12"/>
+  <text x="1177" y="169" text-anchor="middle" fill="#C9F238" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="700">8 MCP tools</text>
+  <text x="882" y="200" fill="#EEF0EA" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="17" font-weight="700">Read-only MCP Server</text>
+  <text x="882" y="222" fill="#CBD2C9" font-family="'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13">Claude Code, Cursor &amp; Codex via stdio.</text>
+  <rect x="882" y="236" width="344" height="32" rx="6" fill="#181B19" stroke="#2E3431"/>
+  <text x="894" y="256" fill="#C9F238" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5">audit_url · audit_html · content-only</text>
+
+  <!-- Bottom Safety Strip -->
+  <rect x="32" y="302" width="1216" height="34" rx="8" fill="#1A1D1B" stroke="#2C312E"/>
+  <circle cx="54" cy="319" r="5" fill="#86EFAC"/>
+  <text x="68" y="323" fill="#EEF0EA" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.5" font-weight="700">Read-Only Safety:</text>
+  <text x="196" y="323" fill="#CBD2C9" font-family="'JetBrains Mono', Consolas, monospace" font-size="12">&lt;= 15 GET · &gt;= 2s spacing · IP-pinned SSRF defense · Honors robots.txt &amp; 403/429 · Never hits /cart /checkout</text>
+</svg>
