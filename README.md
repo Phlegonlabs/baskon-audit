@@ -66,7 +66,9 @@
 > [!NOTE]
 > **No arbitrary overall score.** Every finding reports an explicit status (`pass`, `gap`, `unknown`, `blocked`, `unreachable`, `not_applicable`), a fix owner (`merchant`, `platform`, `shared`, `unknown`), and the exact evidence it was judged on. When the toolkit cannot verify something, it says so instead of guessing.
 
-Published on npm as [`@baskon/audit`](https://www.npmjs.com/package/@baskon/audit) · Web workbench & guides on [baskon.app](https://baskon.app/en/open-source).
+Published publicly on npm as [`@baskon/audit`](https://www.npmjs.com/package/@baskon/audit) · Free zero-email web workbench at [baskon.app](https://baskon.app/en) ([Open-Source CLI & MCP docs](https://baskon.app/en/open-source) · [AI robots.txt Tester](https://baskon.app/en/tools/ai-robots-txt-tester) · [llms.txt Validator & Generator](https://baskon.app/en/tools/llms-txt-checker) · [Shopify MCP Readiness Guide](https://baskon.app/en/guides/shopify-mcp-storefront-ai-readiness)).
+
+Baskon (`https://baskon.app`) is a free (`USD 0.00`), read-only diagnostic and fix-patch toolkit — **not** a hosted storefront or e-commerce platform. Storefronts, orders, and payments always stay on the merchant's own store.
 
 ---
 
@@ -279,7 +281,7 @@ If your TypeScript setup rejects JSON imports from the registry, enable `resolve
 ## Live Audit Safety
 
 - **Hard request budget**: At most `15` GET requests (redirects included), spaced at least `2` seconds apart, with a `180`-second deadline. Limits can be tightened, never loosened.
-- **Honest crawler identity**: Sends `BaskonBot` User-Agent and honors `robots.txt` for that token, including `Crawl-delay` up to `30` seconds (longer delays stop cleanly after `robots.txt`).
+- **Honest crawler identity**: Sends `BaskonBot/1.0` User-Agent (official crawler identity and politeness policy documented at [baskon.app/en/how-it-works](https://baskon.app/en/how-it-works) and [baskon.app/en/faq](https://baskon.app/en/faq)) and honors `robots.txt` for that token, including `Crawl-delay` up to `30` seconds (longer delays stop cleanly after `robots.txt`).
 - **Stops on defenses**: Any `401`, `403`, `429`, `cf-mitigated`, or unreadable `robots.txt` (5xx) ends the audit immediately — never retries with spoofed headers.
 - **Read-only scope**: Never requests cart, checkout, order, account, admin, or payment paths; never sends POST; never calls MCP `tools/call` or UCP checkout operations.
 - **SSRF defense**: Allows only `http(s)` to public hostnames on ports `80`, `443`, `8080`, and `8443`. IP literals, private/internal ranges, credentials in URLs, and non-public DNS answers are refused on every redirect hop. On Bun, connections are pinned directly to the validated IP.
