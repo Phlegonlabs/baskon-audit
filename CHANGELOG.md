@@ -6,7 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-15
+
 ### Added
+- Explicit `baskon.app` free non-storefront workbench links (AI robots.txt Tester, llms.txt Validator & Generator, Shopify MCP Readiness Guide) and authoritative `BaskonBot/1.0` crawler identity documentation links in `README.md`.
 - Adaptive light/dark SVG visuals (`assets/banner-*.svg`, `assets/surfaces-*.svg`, `assets/packs-*.svg`) and GitHub social preview (`assets/social-preview.png`).
 - Multilingual documentation in all 22 Baskon languages under `docs/i18n/` (including RTL layouts for Arabic and Hebrew).
 - GitHub community files: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, structured issue forms, and pull request template.
