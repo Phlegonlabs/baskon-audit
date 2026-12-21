@@ -368,22 +368,46 @@ function normCode(code: string): string {
   return code === "NTD" ? "TWD" : code === "RMB" ? "CNY" : code;
 }
 
+const PRODUCT_PRICE_BEFORE_RE =
+  /(?:(?:售價|特價|價格|原價|定價|優惠價|會員價|促銷價|網路價|活動價|單價|現價)|\b(?:(?:sale|regular|list|our|your|unit|retail)\s+)?price|\b(?:was|msrp|rrp))\s*[:：]?\s*$/i;
+
 const PROMO_BEFORE_RES = [
-  /(?:(?:消費|購物|購|訂購|全館|全店|訂單)?滿|現折|折扣|折抵|再折|立減|減|省|慳|折|加購價?|加價購)\s*$/,
+  /(?:(?:消費|購物|購|訂購|全館|全店|訂單)?滿(?:額)?(?:\s*(?:NT|HK|US)?\$?\d[\d,.]{0,12}(?:元)?\s*(?:折|減|現折|立減|省))?|現折|折扣|折抵|再折|立折|立減|直減|現減|減|省下?|慳|加購價?|加價購)\s*$/,
   /\d+\s*(?:盒|件|入|包|瓶|罐|支|個|組|袋|份|條|顆|粒|片|雙|對|本|張)\s*[/／]\s*$/,
   /(?:任選|買|滿)\s*\d+\s*(?:盒|件|入|包|瓶|罐|支|個|組|袋)\s*$/,
-  /\b(?:free\s+(?:shipping|delivery)\s+(?:over|above|on\s+orders?\s+over)|orders?\s+(?:over|above)|spend(?:\s+over)?|minimum(?:\s+order)?(?:\s+of)?|save|discount(?:\s+of)?|up\s+to|over|above)\s*$/i,
+  /\b(?:free\s+(?:shipping|delivery)\s+(?:over|above|from|starting\s+at|on\s+orders?(?:\s+(?:over|above|of|from))?)|(?:shipping|delivery|orders?|purchases?|spend|cart|subtotal|total)\s+(?:over|above)|spend(?:\s+at\s+least)?|minimum(?:\s+order)?(?:\s+of)?|min\.?\s+order(?:\s+of)?|save(?:\s+up\s+to)?|discount(?:\s+of)?|up\s+to)\s*$/i,
 ];
 
 const PROMO_AFTER_RES = [
-  /^\s*(?:以上)?\s*(?:免運|包郵|免郵|起免運)/,
-  /^\s*\+?\s*(?:off|discount|cash\s*back|voucher|coupon|free\s+(?:shipping|delivery))\b/i,
+  /^(?:\+|\s*(?:以上|起))\s*(?:免運|包郵|免郵)/,
+  /^\s*off(?=$|[.,!;:)）\]·|—–]|\s+(?:[-—–·|]|(?:your|first|next|any|all|orders?|purchases?|items?|cart|checkout|shipping|delivery|sitewide|storewide|everything|today|now|when|on|with|code|coupon|voucher|promo|above|over)\b|\$|€|£|¥|￥|₩))/i,
+  /^(?:\+|\s+(?:or\s+more|and\s+up|minimum|min\.?))(?:\s+(?:for|gets?|unlocks?))?\s+(?:free\s+(?:shipping|delivery)|ships?\s+free)\b/i,
 ];
 
+const CLAUSE_START_BEFORE_RE = /(?:^|[·|•—–\-.,;:!?(\[]\s*)$/;
+const PROMO_APPLIED_LOWER_RE = /^\s*(?:coupon|voucher|discount|cash\s*back)\s+(?:applied|credited|deducted|redeemed|earned)\b/;
+const PROMO_APPLIED_ANY_RE = /^\s*(?:coupon|voucher|discount|cash\s*back)\s+(?:applied|credited|deducted|redeemed|earned)\b/i;
+const THRESHOLD_PLUS_BEFORE_RE = /\b(?:free\s+(?:shipping|delivery)|orders?|spend)\s*$/i;
+const PROMO_PAIR_BEFORE_RE = /(?:^|[\s·|•—–.,;:!?(\[])(?:get|earn|claim|apply|use|receive|redeem|extra|bonus|instant|with(?:\s+a)?)\s*$/i;
+const PROMO_PLUS_BEFORE_RE = /(?:(?:^|[\s·|•—–\-.,;:!?(\[])(?:plus|PLUS)|(?:^|[·|•—–\-.,;:!?(\[]\s*)Plus)\s*$/;
+const PROMO_PAIR_AFTER_RE = /^\s*(?:discount|cash\s*back|voucher|coupon)\b/i;
+const TRAILING_CURRENCY_SYMBOL_RE = /(?:US\$|HK\$|NT\$|C\$|A\$|S\$|\$|€|£|¥|￥|₩)\s*$/;
+const LEADING_CURRENCY_CODE_RE = new RegExp(`^\\s*(?:${CODES})\\b`);
+
+const truncatedVisiblePrices = new WeakSet<readonly VisiblePrice[]>();
+
 function isNonProductPriceContext(text: string, start: number, end: number): boolean {
-  const before = text.slice(Math.max(0, start - 32), start);
-  const after = text.slice(end, Math.min(text.length, end + 24));
-  return PROMO_BEFORE_RES.some((re) => re.test(before)) || PROMO_AFTER_RES.some((re) => re.test(after));
+  const before = text.slice(Math.max(0, start - 44), start).replace(TRAILING_CURRENCY_SYMBOL_RE, "");
+  if (PROMO_BEFORE_RES.some((re) => re.test(before))) return true;
+  if (PRODUCT_PRICE_BEFORE_RE.test(before)) return false;
+  const after = text.slice(end, Math.min(text.length, end + 36)).replace(LEADING_CURRENCY_CODE_RE, "");
+  return (
+    PROMO_AFTER_RES.some((re) => re.test(after)) ||
+    PROMO_APPLIED_LOWER_RE.test(after) ||
+    (CLAUSE_START_BEFORE_RE.test(before) && PROMO_APPLIED_ANY_RE.test(after)) ||
+    (after.startsWith("+") && THRESHOLD_PLUS_BEFORE_RE.test(before)) ||
+    ((PROMO_PAIR_BEFORE_RE.test(before) || PROMO_PLUS_BEFORE_RE.test(before)) && PROMO_PAIR_AFTER_RE.test(after))
+  );
 }
 
 export function extractVisiblePrices(text: string, max = 40): VisiblePrice[] {
@@ -392,32 +416,47 @@ export function extractVisiblePrices(text: string, max = 40): VisiblePrice[] {
     { re: new RegExp(`\\b(${CODES})\\s?${AMOUNT}`, "g"), cur: (m) => normCode(m[1]!), amt: 2 },
     { re: new RegExp(`${AMOUNT_BOUNDED}\\s?(${CODES})\\b`, "g"), cur: (m) => normCode(m[2]!), amt: 1 },
   ];
+  const cap = Math.max(0, max);
+  const maxScan = cap * 10;
   const seen = new Map<string, VisiblePrice>();
-  const maxScan = max * 10;
+  let truncated = false;
   for (const { re, cur, amt } of patterns) {
     let m: RegExpExecArray | null;
     let scanned = 0;
-    while (seen.size < max && scanned < maxScan && (m = re.exec(text)) !== null) {
+    while ((m = re.exec(text)) !== null) {
+      if (scanned >= maxScan) {
+        truncated = true;
+        break;
+      }
       scanned++;
       const amount = Number(m[amt]!.replace(/,/g, ""));
       if (!Number.isFinite(amount) || amount <= 0) continue;
       if (isNonProductPriceContext(text, m.index, m.index + m[0].length)) continue;
       const currency = cur(m);
       const key = `${amount.toFixed(2)}|${currency ?? ""}`;
-      if (!seen.has(key)) seen.set(key, { raw: m[0].trim(), amount, currency });
+      if (!seen.has(key)) {
+        if (seen.size >= cap) {
+          truncated = true;
+          break;
+        }
+        seen.set(key, { raw: m[0].trim(), amount, currency });
+      }
     }
   }
-  return [...seen.values()];
+  const result = [...seen.values()];
+  if (truncated) truncatedVisiblePrices.add(result);
+  return result;
 }
 
 /**
  * aligned: the only visible amount equals the JSON-LD price.
  * mismatch: no visible amount equals it.
- * unknown: no data, or several visible amounts so we cannot tell which is the product.
+ * unknown: no data, truncated scan, or several visible amounts so we cannot tell which is the product.
  */
-export function comparePrice(jsonldPrice: string | null, visible: VisiblePrice[]): PriceAlignment {
+export function comparePrice(jsonldPrice: string | null, visible: VisiblePrice[], truncated?: boolean): PriceAlignment {
   const target = jsonldPrice == null ? NaN : Number(jsonldPrice.replace(/,/g, ""));
-  if (!Number.isFinite(target) || visible.length === 0) return "unknown";
+  const isTruncated = truncated ?? truncatedVisiblePrices.has(visible);
+  if (!Number.isFinite(target) || visible.length === 0 || isTruncated) return "unknown";
   const amounts = new Set(visible.map((v) => v.amount.toFixed(2)));
   if (!amounts.has(target.toFixed(2))) return "mismatch";
   return amounts.size === 1 ? "aligned" : "unknown";

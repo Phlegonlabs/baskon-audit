@@ -404,16 +404,40 @@ describe("offline HTML audit", () => {
       offers: { ...PRODUCT_LD.offers, price: "249.00", priceCurrency: "HKD" },
     };
     // Only promo/threshold text rendered in raw HTML (main price JS-rendered): must be unknown, not a false gap.
-    const promoOnlyHtml = page({ ld: shoplineLd }).replace("Price $24.00", "優惠 12盒/$199 滿$250免運費 現折$30");
+    const promoOnlyHtml = page({ ld: shoplineLd }).replace("Price $24.00", "優惠 12盒/$199 滿$250免運費 現折$30 滿$1000折$100");
     expect(byId(auditHtml(promoOnlyHtml, { origin: ORIGIN }), "commerce.price_alignment").status).toBe("unknown");
 
+    // English "Free shipping on orders $50+", "$50 USD", and explicit coupon instructions alone must be unknown, not a false mismatch.
+    for (const copy of ["Free shipping on orders $50+", "Free shipping on orders of $50 USD", "Save $5 USD · $10 USD off", "$10 coupon applied", "Use $10 coupon at checkout", "Get $10 coupon available today"]) {
+      const thresholdOnly = page().replace("Price $24.00", copy);
+      expect(byId(auditHtml(thresholdOnly, { origin: ORIGIN }), "commerce.price_alignment").status).toBe("unknown");
+    }
+
     // Real product price alongside promo/threshold text: must align cleanly.
-    const promoWithRealPrice = page({ ld: shoplineLd }).replace("Price $24.00", "HK$249 12盒/$199 滿$250免運費");
+    const promoWithRealPrice = page({ ld: shoplineLd }).replace("Price $24.00", "8折 HK$249 免運費 · 12盒/$199 · 滿$250免運費");
     expect(byId(auditHtml(promoWithRealPrice, { origin: ORIGIN }), "commerce.price_alignment").status).toBe("pass");
 
     // English shipping threshold and discount copy alongside real product price.
-    const enPromoHtml = page().replace("Price $24.00", "Price $24.00 · Free shipping over $50 · Save $5 · $10 off first order");
+    const enPromoHtml = page().replace("Price $24.00", "Price $24.00 - Instant $10 discount available at checkout · Free shipping over $50 · Free shipping on orders of $50 USD · $50+ free shipping · Claim $10 coupon · $10 coupon applied · Save $5 · $10 off first order");
     expect(byId(auditHtml(enPromoHtml, { origin: ORIGIN }), "commerce.price_alignment").status).toBe("pass");
+
+    // Legitimate product prices next to adjacent shipping, coupon, or variant-color labels must NOT be discarded.
+    for (const copy of ["Price $24 Free shipping", "Price $24 + Free shipping", "Price $24 USD + Free shipping", "Price $24 Coupon available", "Price $24 plus $10 coupon", "Price $24 -plus $10 coupon", "Cedar Mug $24 Off White", "Cedar Mug $24 Coupon code: SAVE10", "Cedar Mug Plus $24 Coupon available"]) {
+      const adj = page().replace("Price $24.00", copy);
+      expect(byId(auditHtml(adj, { origin: ORIGIN }), "commerce.price_alignment").status).toBe("pass");
+    }
+    for (const copy of ["Price $29 Coupon available. Was $24", "Price $29 Off White. Was $24", "Cedar Mug $29 Off White. Was $24", "Cedar Mug $29 Coupon code: SAVE10. Was $24"]) {
+      const multi = page().replace("Price $24.00", copy);
+      expect(byId(auditHtml(multi, { origin: ORIGIN }), "commerce.price_alignment").status).toBe("unknown");
+    }
+    for (const copy of ["Price $29 Coupon available", "Cedar Mug $29 Coupon code: SAVE10", "Cedar Mug $29 - Use $24 coupon at checkout", "Cedar Mug $29 - Instant $24 discount available today", "Cedar Mug $29 plus $24 discount", "Cedar Mug $29 -PLUS $24 discount"]) {
+      const mismatch = page().replace("Price $24.00", copy);
+      expect(byId(auditHtml(mismatch, { origin: ORIGIN }), "commerce.price_alignment").status).toBe("gap");
+    }
+
+    // Truncated scan (real price past the 400-match scan cap) must yield unknown, never a false mismatch.
+    const truncatedHtml = page().replace("Price $24.00", `$29 ${"Save $5 ".repeat(399)} $24`);
+    expect(byId(auditHtml(truncatedHtml, { origin: ORIGIN }), "commerce.price_alignment").status).toBe("unknown");
   });
 
   test("preserves origin, query variant identity, and SKU mismatch when matching feed rows", () => {

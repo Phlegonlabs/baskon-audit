@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-21
+
+### Fixed
+- Preserve genuine visible product prices next to adjacent shipping, coupon, or variant-color labels (`Price $24 Free shipping`, `Price $24 + Free shipping`, `Price $29 Off White. Was $24`, `Cedar Mug $29 Coupon code: SAVE10`, `Cedar Mug Plus $24 Coupon available`, `8折 HK$249 免運費`).
+- Normalize dual-currency promo contexts (e.g., `Free shipping on orders of $50 USD`, `Save $5 USD`, `$10 USD off`) and explicit coupon/instant discount phrases (`$10 coupon applied`, `Use $10 coupon at checkout`, `Instant $10 discount available`, `plus $10 coupon`).
+- Mark truncated visible-price scans (400-match or 40-price cap) as `unknown` instead of reporting false `mismatch` gaps.
+
 ## [0.1.4] - 2026-12-21
 
 ### Fixed

@@ -205,7 +205,7 @@ A live URL report cannot judge feed consistency unless the library caller passes
 
 - name: Audit store
   run: >
-    bunx @baskon/audit@0.1.4 check "${{ vars.STORE_URL }}"
+    bunx @baskon/audit@0.1.5 check "${{ vars.STORE_URL }}"
     --format table
     --sarif-out baskon-audit.sarif
     --markdown-out baskon-audit.md
@@ -221,7 +221,7 @@ A live URL report cannot judge feed consistency unless the library caller passes
 **Claude Code:**
 
 ```sh
-claude mcp add baskon-audit -- bunx @baskon/audit@0.1.4 mcp
+claude mcp add baskon-audit -- bunx @baskon/audit@0.1.5 mcp
 ```
 
 **Cursor / `.mcp.json`** (pin the package version so agent runs stay deterministic):
@@ -231,7 +231,7 @@ claude mcp add baskon-audit -- bunx @baskon/audit@0.1.4 mcp
   "mcpServers": {
     "baskon-audit": {
       "command": "bunx",
-      "args": ["@baskon/audit@0.1.4", "mcp"]
+      "args": ["@baskon/audit@0.1.5", "mcp"]
     }
   }
 }

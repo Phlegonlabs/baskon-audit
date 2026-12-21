@@ -36,7 +36,7 @@ import { buildPatches, type PatchInput } from "./patches.ts";
 import { RULE_PACKS } from "./registry.ts";
 import type { AuditFinding, AuditMode, AuditOptions, AuditReport, AuditRequestLog, AuditRunStatus, RulePackId, StatusCounts } from "./types.ts";
 
-export const VERSION = "0.1.4";
+export const VERSION = "0.1.5";
 export const USER_AGENT = `BaskonBot/1.0 (+https://baskon.app/en/how-it-works) baskon-audit/${VERSION}`;
 export const MAX_REQUESTS = 15;
 export const MIN_SPACING_MS = 2000;
