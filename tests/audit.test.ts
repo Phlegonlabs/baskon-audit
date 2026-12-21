@@ -398,6 +398,24 @@ describe("offline HTML audit", () => {
     expect(consistency.evidence.samples!.join(" ")).toContain("availability");
   });
 
+  test("ignores shipping thresholds, discounts, and multi-pack promo copy during price alignment", () => {
+    const shoplineLd = {
+      ...PRODUCT_LD,
+      offers: { ...PRODUCT_LD.offers, price: "249.00", priceCurrency: "HKD" },
+    };
+    // Only promo/threshold text rendered in raw HTML (main price JS-rendered): must be unknown, not a false gap.
+    const promoOnlyHtml = page({ ld: shoplineLd }).replace("Price $24.00", "優惠 12盒/$199 滿$250免運費 現折$30");
+    expect(byId(auditHtml(promoOnlyHtml, { origin: ORIGIN }), "commerce.price_alignment").status).toBe("unknown");
+
+    // Real product price alongside promo/threshold text: must align cleanly.
+    const promoWithRealPrice = page({ ld: shoplineLd }).replace("Price $24.00", "HK$249 12盒/$199 滿$250免運費");
+    expect(byId(auditHtml(promoWithRealPrice, { origin: ORIGIN }), "commerce.price_alignment").status).toBe("pass");
+
+    // English shipping threshold and discount copy alongside real product price.
+    const enPromoHtml = page().replace("Price $24.00", "Price $24.00 · Free shipping over $50 · Save $5 · $10 off first order");
+    expect(byId(auditHtml(enPromoHtml, { origin: ORIGIN }), "commerce.price_alignment").status).toBe("pass");
+  });
+
   test("preserves origin, query variant identity, and SKU mismatch when matching feed rows", () => {
     const blueLd = {
       ...PRODUCT_LD,

@@ -38,7 +38,7 @@ jobs:
       #   html dist/products/example.html --origin "$STORE_URL"
       - name: Run baskon-audit
         run: >
-          bunx @baskon/audit@0.1.3 check "$STORE_URL"
+          bunx @baskon/audit@0.1.4 check "$STORE_URL"
           --format table
           --sarif-out baskon-audit.sarif
           --markdown-out baskon-audit.md

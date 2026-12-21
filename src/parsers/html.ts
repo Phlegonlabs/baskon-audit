@@ -368,6 +368,24 @@ function normCode(code: string): string {
   return code === "NTD" ? "TWD" : code === "RMB" ? "CNY" : code;
 }
 
+const PROMO_BEFORE_RES = [
+  /(?:(?:消費|購物|購|訂購|全館|全店|訂單)?滿|現折|折扣|折抵|再折|立減|減|省|慳|折|加購價?|加價購)\s*$/,
+  /\d+\s*(?:盒|件|入|包|瓶|罐|支|個|組|袋|份|條|顆|粒|片|雙|對|本|張)\s*[/／]\s*$/,
+  /(?:任選|買|滿)\s*\d+\s*(?:盒|件|入|包|瓶|罐|支|個|組|袋)\s*$/,
+  /\b(?:free\s+(?:shipping|delivery)\s+(?:over|above|on\s+orders?\s+over)|orders?\s+(?:over|above)|spend(?:\s+over)?|minimum(?:\s+order)?(?:\s+of)?|save|discount(?:\s+of)?|up\s+to|over|above)\s*$/i,
+];
+
+const PROMO_AFTER_RES = [
+  /^\s*(?:以上)?\s*(?:免運|包郵|免郵|起免運)/,
+  /^\s*\+?\s*(?:off|discount|cash\s*back|voucher|coupon|free\s+(?:shipping|delivery))\b/i,
+];
+
+function isNonProductPriceContext(text: string, start: number, end: number): boolean {
+  const before = text.slice(Math.max(0, start - 32), start);
+  const after = text.slice(end, Math.min(text.length, end + 24));
+  return PROMO_BEFORE_RES.some((re) => re.test(before)) || PROMO_AFTER_RES.some((re) => re.test(after));
+}
+
 export function extractVisiblePrices(text: string, max = 40): VisiblePrice[] {
   const patterns: Array<{ re: RegExp; cur: (m: RegExpExecArray) => string | null; amt: number }> = [
     { re: new RegExp(`(US\\$|HK\\$|NT\\$|C\\$|A\\$|S\\$|\\$|€|£|¥|￥|₩)\\s?${AMOUNT}`, "g"), cur: (m) => SYMBOL_CURRENCY[m[1]!] ?? null, amt: 2 },
@@ -375,11 +393,15 @@ export function extractVisiblePrices(text: string, max = 40): VisiblePrice[] {
     { re: new RegExp(`${AMOUNT_BOUNDED}\\s?(${CODES})\\b`, "g"), cur: (m) => normCode(m[2]!), amt: 1 },
   ];
   const seen = new Map<string, VisiblePrice>();
+  const maxScan = max * 10;
   for (const { re, cur, amt } of patterns) {
     let m: RegExpExecArray | null;
-    while (seen.size < max && (m = re.exec(text)) !== null) {
+    let scanned = 0;
+    while (seen.size < max && scanned < maxScan && (m = re.exec(text)) !== null) {
+      scanned++;
       const amount = Number(m[amt]!.replace(/,/g, ""));
       if (!Number.isFinite(amount) || amount <= 0) continue;
+      if (isNonProductPriceContext(text, m.index, m.index + m[0].length)) continue;
       const currency = cur(m);
       const key = `${amount.toFixed(2)}|${currency ?? ""}`;
       if (!seen.has(key)) seen.set(key, { raw: m[0].trim(), amount, currency });

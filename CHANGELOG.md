@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-21
+
+### Fixed
+- Avoid false-positive `commerce.price_alignment` mismatches when raw HTML contains shipping thresholds (e.g., `滿$250免運費`, `Free shipping over $50`), discount callouts (`現折$30`, `Save $5`, `$10 off`), or multi-pack promo copy (`12盒/$199`) alongside or instead of the visible product price.
+
+### Added
+- Automated npm OIDC Trusted Publishing workflow (`.github/workflows/release.yml`).
+
 ## [0.1.3] - 2026-12-15
 
 ### Added
