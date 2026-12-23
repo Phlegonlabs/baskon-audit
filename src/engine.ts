@@ -7,14 +7,14 @@
 // or challenge stops the audit; it never retries with other headers.
 
 import { type AuditContext, clean, looksLikeHtml, type PageData, type Resource, type ResourceName } from "./packs/context.ts";
-import { commercePack } from "./packs/commerce.ts";
+import { commercePack, productDataOf } from "./packs/commerce.ts";
 import { agenticPack } from "./packs/agentic.ts";
 import { geoPack } from "./packs/geo.ts";
 import { seoPack } from "./packs/seo.ts";
 import { parseFeed } from "./parsers/feed.ts";
 import {
   detectPlatform,
-  evaluateProduct,
+  extractVisiblePrices,
   findProductNodes,
   type HtmlDocument,
   isProductPath,
@@ -22,6 +22,7 @@ import {
   parseHtml,
   parseSitemap,
   productLinks,
+  readProduct,
 } from "./parsers/html.ts";
 import { CHECKER_TOKENS, evaluateAiBots, evaluateRobots, type ParsedRobots, parseRobots } from "./parsers/robots.ts";
 import {
@@ -36,7 +37,7 @@ import { buildPatches, type PatchInput } from "./patches.ts";
 import { RULE_PACKS } from "./registry.ts";
 import type { AuditFinding, AuditMode, AuditOptions, AuditReport, AuditRequestLog, AuditRunStatus, RulePackId, StatusCounts } from "./types.ts";
 
-export const VERSION = "0.1.5";
+export const VERSION = "0.2.0";
 export const USER_AGENT = `BaskonBot/1.0 (+https://baskon.app/en/how-it-works) baskon-audit/${VERSION}`;
 export const MAX_REQUESTS = 15;
 export const MIN_SPACING_MS = 2000;
@@ -134,8 +135,8 @@ function newContext(mode: AuditMode, opts: AuditOptions, origin: string | null):
 
 function productObservations(pages: PageData[]): NonNullable<PatchInput["products"]> {
   return pages.flatMap((p) => {
-    const node = findProductNodes(p.doc.jsonLd)[0];
-    return node ? [{ ...evaluateProduct(node), pageUrl: p.url }] : [];
+    const product = readProduct(p.doc.jsonLd, extractVisiblePrices(p.doc.visibleText));
+    return product ? [{ ...product, pageUrl: p.url }] : [];
   });
 }
 
@@ -147,15 +148,19 @@ function storeName(doc: HtmlDocument | undefined): string | null {
   return doc.siteName ?? (typeof name === "string" ? name : null);
 }
 
-function patchInput(ctx: AuditContext): PatchInput {
+function patchInput(ctx: AuditContext, findings: AuditFinding[]): PatchInput {
+  // A shipping cost in a feed isn't on the store's pages, so only pages count here.
+  const stated = (id: string) => ctx.mode !== "feed" && findings.some((f) => f.id === id && f.status === "pass");
   const home = ctx.pages[0]?.doc;
   const sitemap = ctx.resources.sitemap;
   return {
     origin: ctx.origin,
     platform: ctx.platform,
-    storeName: storeName(home) ?? ctx.feed?.rows[0]?.brand ?? null,
+    storeName: storeName(home),
     storeDescription: home?.metaDescription ?? null,
     products: productObservations(ctx.pages),
+    productData: productDataOf(ctx),
+    stated: { shipping: stated("commerce.shipping_details"), returns: stated("commerce.return_policy") },
     blockedBots: ctx.parsedRobots
       ? evaluateAiBots(ctx.parsedRobots, ctx.productPath).filter((b) => b.verdict === "blocked").map((b) => b.bot)
       : [],
@@ -192,7 +197,7 @@ function buildReport(ctx: AuditContext, extra: ReportExtras): AuditReport {
     packs: extra.packs,
     counts,
     findings,
-    patches: buildPatches(patchInput(ctx)),
+    patches: buildPatches(patchInput(ctx, all)),
     requests: extra.requests ?? [],
     notes,
   };

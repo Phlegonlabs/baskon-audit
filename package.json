@@ -1,6 +1,6 @@
 {
   "name": "@baskon/audit",
-  "version": "0.1.5",
+  "version": "0.2.0",
   "description": "Zero-dependency store SEO, GEO, Commerce and Agentic Commerce audit toolkit: library, CLI and read-only MCP server.",
   "license": "MIT",
   "type": "module",

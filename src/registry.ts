@@ -5,7 +5,7 @@ import aiBotsJson from "../registry/ai-bots.json";
 import agenticProtocolsJson from "../registry/agentic-protocols.json";
 import platformsJson from "../registry/platforms.json";
 import rulesJson from "../registry/rules.json";
-import type { FixOwner, Platform, RulePackId, Severity } from "./types.ts";
+import type { AuditMode, FixOwner, Platform, RulePackId, Severity } from "./types.ts";
 
 export type BotPurpose = "search" | "user_fetch" | "training" | "shopping";
 
@@ -24,7 +24,8 @@ export interface RegistryPlatform {
   id: Platform;
   productPaths: string[];
   ownership: Record<OwnershipArea, FixOwner>;
-  editLocations: { robotsTxt: string; llmsTxt: string; jsonld: string };
+  /** `jsonld` is where the store's shipping and returns go, `productData` how missing product data gets back on the page. A line break in them starts what only some stores need. */
+  editLocations: { robotsTxt: string; llmsTxt: string; jsonld: string; productData: string };
   wafNotes: string;
 }
 
@@ -37,6 +38,8 @@ export interface RegistryRule {
   ownershipArea?: OwnershipArea;
   severity: Severity;
   fix: string;
+  /** The fix for a gap in a feed, where that is another one. */
+  feedFix?: string;
 }
 
 export interface AgenticProtocolsReference {
@@ -72,6 +75,9 @@ export function getRule(id: string): RegistryRule {
   if (!rule) throw new Error(`unknown rule id: ${id}`);
   return rule;
 }
+
+/** What to do about a gap, in the kind of input that was audited. */
+export const fixFor = (rule: RegistryRule, mode: AuditMode): string => (mode === "feed" && rule.feedFix) || rule.fix;
 
 export function getPlatform(id: Platform): RegistryPlatform {
   return PLATFORM_BY_ID.get(id) ?? PLATFORM_BY_ID.get("Custom")!;

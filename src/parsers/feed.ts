@@ -1,5 +1,6 @@
 // Google Merchant Center feed parser (RSS/Atom XML, CSV or TSV), linear time.
 
+import { plainAmount } from "./html.ts";
 import { decodeEntities, tokenize } from "./markup.ts";
 
 export const MAX_FEED_CHARS = 10_000_000;
@@ -45,11 +46,12 @@ const ISO_CURRENCIES: Set<string> | null =
 
 const CURRENCY_SYMBOLS: Array<[string, string]> = [["US$", "USD"], ["HK$", "HKD"], ["NT$", "TWD"], ["€", "EUR"], ["£", "GBP"]];
 
-/** Splits "380.00 HKD", "HKD 380" or "US$64" into amount and ISO currency. "$64" has no currency. */
+/** Splits "380.00 HKD", "HKD 380", "US$64" or "19,99 EUR" into amount and ISO currency. "$64" has no currency. */
 export function splitPrice(raw: string | null): { amount: string | null; currency: string | null } {
   if (!raw) return { amount: null, currency: null };
   const s = raw.trim().slice(0, 100).toUpperCase();
-  const amount = /(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)/.exec(s)?.[1]?.replace(/,/g, "") ?? null;
+  const written = /\d{1,3}(?:\s\d{3})+(?!\d)(?:[.,]\d+)?|\d(?:[\d.,'’]*\d)?/.exec(s)?.[0];
+  const amount = written ? plainAmount(written) : null;
   const code = (s.match(/\b[A-Z]{3}\b/g) ?? []).find((c) => !ISO_CURRENCIES || ISO_CURRENCIES.has(c)) ?? null;
   const symbol = CURRENCY_SYMBOLS.find(([k]) => s.includes(k));
   return { amount, currency: code ?? symbol?.[1] ?? null };

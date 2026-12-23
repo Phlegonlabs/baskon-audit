@@ -136,7 +136,7 @@ export function* tokenize(input: string, opts: { xml?: boolean } = {}): Generato
   }
 }
 
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", euro: "€", pound: "£", yen: "¥" };
 
 export function decodeEntities(s: string): string {
   return s.replace(/&(#x[0-9a-f]{1,8}|#[0-9]{1,8}|[a-z]{1,8});/gi, (m, e: string) => {

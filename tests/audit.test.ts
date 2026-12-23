@@ -35,7 +35,9 @@ import {
   VERSION,
 } from "../src/index.ts";
 import pkg from "../package.json";
+import { getPlatform } from "../src/registry.ts";
 import { createLiveQueue, createMessageReader, handleMcpRequest } from "../src/mcp.ts";
+import { comparePrice, extractVisiblePrices, readProduct } from "../src/parsers/html.ts";
 import { defaultSafeFetcher } from "../src/parsers/ssrf.ts";
 
 const PUBLIC_IP = "93.184.216.34";
@@ -61,8 +63,8 @@ const PRODUCT_LD = {
     price: "24.00",
     priceCurrency: "USD",
     availability: "https://schema.org/InStock",
-    shippingDetails: { "@type": "OfferShippingDetails" },
-    hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy" },
+    shippingDetails: { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: "5.00", currency: "USD" } },
+    hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy", merchantReturnDays: 30 },
   },
 };
 const PARAGRAPH = "The Cedar Mug holds 350 ml, is glazed inside and out, and ships from our Portland studio.";
@@ -498,25 +500,375 @@ describe("offline HTML audit", () => {
 });
 
 describe("patches", () => {
+  const code = (jsonld: string) => {
+    const printed = jsonld.replace("{{ shop.currency | json }}", '"HKD"');
+    return JSON.parse(printed.slice(printed.lastIndexOf('ld+json">') + 9, printed.lastIndexOf("</script>")));
+  };
+
   test("never invent merchant terms", () => {
     const patches = buildPatches({ origin: null, platform: "Custom" });
-    for (const invented of ["InStock\"", "FiniteReturnWindow\"", '"USD"', '"US"']) {
-      expect(patches.jsonld).not.toContain(`: "${invented}`);
+    const { hasShippingService, hasMerchantReturnPolicy, ...store } = code(patches.jsonld);
+    expect(store).toEqual({ "@context": "https://schema.org", "@type": "OnlineStore" });
+    const { shippingRate, shippingDestination } = hasShippingService.shippingConditions;
+    for (const blank of [shippingRate.value, shippingRate.currency, shippingDestination.addressCountry, ...Object.values(hasMerchantReturnPolicy).slice(1)]) {
+      expect(blank).toMatch(/^<[^<>]+>$/);
     }
-    expect(patches.jsonld).toContain('"price": "<price');
-    expect(patches.jsonld).toContain('"availability": "<availability');
-    expect(patches.jsonld).toContain('"returnPolicyCategory": "<your policy');
     expect(patches.llmsTxt).toContain("<rates, regions and delivery times");
   });
 
-  test("escape values that would break out of the script block", () => {
-    const hostile = { ...PRODUCT_LD, name: "</script><script>alert(1)</script><!--" };
-    const html = `<script type="application/ld+json">${JSON.stringify(hostile).replace(/</g, "\\u003c")}</script>`;
-    const patch = auditHtml(html, { origin: ORIGIN, path: "/products/x" }).patches.jsonld;
-    expect(patch.match(/<\/script/g)).toHaveLength(1);
-    expect(patch).not.toContain("<!--");
-    const body = patch.slice(patch.indexOf("\n") + 1, patch.lastIndexOf("\n"));
-    expect(JSON.parse(body).name).toBe(hostile.name);
+  test("hold no product's own data, on any platform, so one paste is right for every product", () => {
+    for (const { id } of PLATFORMS) {
+      for (const productData of ["complete", "incomplete", undefined] as const) {
+        const products = auditedProduct(page());
+        const { jsonld, where } = buildPatches({ origin: ORIGIN, platform: id, products, productData });
+        for (const value of ["Cedar Mug", "MUG-1", "4006381333931", "24.00", "InStock", '"Product"', '"Offer"']) expect([id, jsonld.includes(value)]).toEqual([id, false]);
+        expect(jsonld.includes("{{ product | structured_data }}")).toBe(id === "Shopify" && productData === "incomplete");
+        const { jsonld: store, productData: product } = getPlatform(id).editLocations;
+        const [place, ...onlySome] = (id === "Shopify" && productData === "incomplete" ? product : store).split("\n");
+        const said = where.jsonld.split("\n");
+        // The line that says to save or send it names the blanks. Whoever builds a site of their own has nothing to save.
+        const [before] = place!.split(/,? and (?:save|publish|apply)\./);
+        expect(said[0]).toStartWith(before!);
+        if (id !== "Custom") expect(said[0]).toMatch(/fill in each <\.\.\.> as explained below(, and (save|publish|apply)\.|\. Then ask|, then send)/i);
+        expect(said[1]).toContain("the < and > too");
+        // Both addresses left in would say that the shop takes returns and that it doesn't.
+        expect(said[1]).toMatch(/keep only the first web address .* keep only the second/);
+        expect(said).toEqual(expect.arrayContaining(onlySome));
+        expect(product.split(/ and save\.|\n/).every((part) => where.jsonld.includes(part))).toBe(productData === "incomplete");
+      }
+    }
+  });
+
+  test("name the store's own currency next to the cost: printed by Shopify, read from the page elsewhere", () => {
+    const rate = (platform: "Shopify" | "Wix", priceCurrency: string | null) => {
+      const products = [{ ...auditedProduct(page())[0]!, priceCurrency }];
+      return code(buildPatches({ origin: ORIGIN, platform, products }).jsonld).hasShippingService.shippingConditions.shippingRate;
+    };
+    expect(buildPatches({ origin: ORIGIN, platform: "Shopify", products: auditedProduct(page()) }).jsonld).toContain('"currency": {{ shop.currency | json }}');
+    expect(rate("Wix", "eur")).toMatchObject({ currency: "EUR", value: expect.stringContaining("in EUR") });
+    for (const [written, iso] of [["RMB", "CNY"], ["NTD", "TWD"], ["YEN", "JPY"]] as const) {
+      expect(rate("Wix", written)).toMatchObject({ currency: iso, value: expect.stringContaining(`in ${iso}`) });
+      const products = [{ ...auditedProduct(page())[0]!, priceCurrency: written, url: `${ORIGIN}/products/mug` }];
+      expect(buildPatches({ origin: ORIGIN, platform: "Wix", products }).llmsTxt).toContain(`: 24.00 ${iso}\n`);
+    }
+    // The one value Shopify fills in is swapped in after the store's own text was made safe, so a name can't take its place.
+    const named = buildPatches({ origin: ORIGIN, platform: "Shopify", storeName: '"currency": "SHOP_CURRENCY" {{ 7 }}', products: auditedProduct(page()), productData: "incomplete" }).jsonld;
+    expect(named).toStartWith('<script type="application/ld+json">\n  {{ product | structured_data }}\n</script>');
+    expect(code(named)).toMatchObject({ name: '"currency": "SHOP_CURRENCY" {{ 7 }}', hasShippingService: { shippingConditions: { shippingRate: { currency: "HKD" } } } });
+    for (const unknown of [null, "{{ 7 }}"]) {
+      expect(rate("Wix", unknown).currency).toMatch(/^<currency code/);
+      // Another product on the store may still say it.
+      const products = [unknown, "HKD"].map((priceCurrency) => ({ ...auditedProduct(page())[0]!, priceCurrency }));
+      expect(buildPatches({ origin: ORIGIN, platform: "Wix", products }).jsonld).toContain('"currency": "HKD"');
+    }
+  });
+
+  test("on Shopify, robots.txt is a template that keeps the shop's own rules", () => {
+    const { robotsTxt } = buildPatches({ origin: ORIGIN, platform: "Shopify", blockedBots: ["OAI-SearchBot"], sitemapUrls: [`${ORIGIN}/{{ 7 }}.xml`] });
+    expect(robotsTxt).toStartWith("{% for group in robots.default_groups %}");
+    expect(robotsTxt).toContain("User-agent: OAI-SearchBot");
+    expect(robotsTxt).not.toContain("{{ 7");
+    expect(buildPatches({ origin: ORIGIN, platform: "WooCommerce", sitemapUrls: [`${ORIGIN}/s.xml`] }).robotsTxt).toContain(`Sitemap: ${ORIGIN}/s.xml`);
+  });
+
+  test("escape values that would break out of the script block or start a template tag", () => {
+    const name = `</script><script>alert(1)</script><!-- {{ 7 | times: 7 }}{% raw %}{# x #} <?php echo 1 ?> <% evil %>`;
+    for (const { id } of PLATFORMS) {
+      const { jsonld } = buildPatches({ origin: ORIGIN, platform: id, storeName: name });
+      expect(jsonld.match(/<\/script/g)).toHaveLength(1);
+      expect(jsonld.replace("{{ shop.currency | json }}", "")).not.toMatch(/\{[{%#]|<[?%]|<!--/);
+      expect(code(jsonld).name).toBe(name);
+    }
+    // The same name, read from a page.
+    const html = `<meta property="og:site_name" content="${name.replace(/</g, "&lt;").replace(/>/g, "&gt;")}">`;
+    expect(code(auditHtml(html, { origin: ORIGIN, path: "/products/x" }).patches.jsonld).name).toBe(name);
+  });
+
+  test("keep a name or a price from adding a link of its own to llms.txt", () => {
+    const link = "Mug](https://evil.example) [here <b>";
+    const products = [{ ...auditedProduct(page())[0]!, name: `Mug (blue) ${link}`, price: link, priceCurrency: link, pageUrl: `${ORIGIN}/products/mug` }];
+    const { llmsTxt } = buildPatches({ origin: ORIGIN, platform: "Custom", storeName: link, storeDescription: link, products, sitemapUrls: [`${ORIGIN}/s.xml`] });
+    expect(llmsTxt).toStartWith("# Mug(https://evil.example) here b\n> Mug(https://evil.example) here b\n");
+    expect(llmsTxt).toContain("- [Mug (blue) Mug(https://evil.example) here b](");
+    // The product and the sitemap.
+    expect(llmsTxt.match(/\]\(/g)).toHaveLength(2);
+  });
+
+  test("start no tag in llms.txt, which is a Liquid template on Shopify and a page of raw HTML on BigCommerce", () => {
+    const tag = "{{ 7 }}{% raw %}<img src=x onerror=alert(1)><script>";
+    const products = [{ ...auditedProduct(page())[0]!, name: `Mug ${tag}`, price: tag, priceCurrency: tag, url: `${ORIGIN}/products/${tag}` }];
+    for (const platform of ["Shopify", "BigCommerce"] as const) {
+      const { llmsTxt } = buildPatches({ origin: ORIGIN, platform, storeName: tag, storeDescription: tag, products, sitemapUrls: [`${ORIGIN}/${tag}.xml`] });
+      expect(llmsTxt).toContain("## Products");
+      expect(llmsTxt).not.toMatch(/[{}]/);
+      // Every < that is left opens one of the draft's own blanks.
+      expect(llmsTxt.match(/<\w*/g)).toEqual(["<rates", "<return", "<link", "<support"]);
+    }
+  });
+
+  test("name who writes llms.txt already, and the one place for text of your own", () => {
+    const place = (id: Parameters<typeof getPlatform>[0]) => getPlatform(id).editLocations.llmsTxt;
+    for (const id of ["Shopify", "Wix", "SHOPLINE"] as const) expect(place(id)).toMatch(/writes (\/)?llms\.txt for/);
+    // The platform's own file already has a title, so only the draft's lists go below it.
+    for (const id of ["Wix", "SHOPLINE"] as const) expect(place(id)).toContain("from the first ## line on, below what is already there");
+    expect(place("Shopify")).toContain("Themes > ... > Edit code, right-click the Templates folder, choose New File and name it llms.txt.liquid");
+    expect(place("Wix")).toMatch(/Edit file > Continue\. Paste this.* and choose Save Changes\./);
+    // A new robots.txt.liquid takes the place of Shopify's own rules, so it needs the whole text. A file that is there has them already.
+    expect(getPlatform("Shopify").editLocations.robotsTxt).toMatch(/isn't there yet.* paste this in place of anything already in it, and save\..* is already there, add only the lines from the first # on/);
+    expect(place("Squarespace")).toContain("SEO Settings > LLMS.txt");
+    expect(place("BigCommerce")).toContain("enter /llms.txt as the Page URL");
+    for (const { id, ownership } of PLATFORMS) {
+      expect(place(id)).not.toMatch(/WebDAV|\/content\/|Content > Files|cannot host/);
+      // Where the merchant can add or edit it, it isn't the platform's alone.
+      expect([id, ownership.root_files === "platform"]).toEqual([id, id === "91APP"]);
+    }
+  });
+
+  test("a store isn't named after the brands in its feed, however many there are", () => {
+    const feed = (...brands: string[]) => auditFeed(`id,title,price,brand\n${brands.map((b, i) => `${i},Mug,5 USD,${b}`).join("\n")}`).patches.jsonld;
+    for (const brands of [["Northwind", "Northwind"], ["Northwind", "Contoso"]]) expect(code(feed(...brands))).not.toHaveProperty("name");
+  });
+});
+
+/** The product a page describes, as the report hands it to the patches. */
+const auditedProduct = (html: string) => {
+  const blocks = parseHtml(html);
+  return [readProduct(blocks.jsonLd, extractVisiblePrices(blocks.visibleText))!];
+};
+
+describe("shipping and returns", () => {
+  const { shippingDetails, hasMerchantReturnPolicy, ...bare } = PRODUCT_LD.offers;
+  const product = { ...PRODUCT_LD, offers: bare };
+  const block = (...data: unknown[]) => data.map((d) => `<script type="application/ld+json">${JSON.stringify(d)}</script>`).join("");
+  const verdicts = (html: string) => {
+    const report = auditHtml(html, { origin: ORIGIN });
+    return [byId(report, "commerce.shipping_details").status, byId(report, "commerce.return_policy").status];
+  };
+  const fill = (code: string) =>
+    code
+      .replace("{{ shop.currency | json }}", '"USD"')
+      .replace(/<shipping cost[^<>]*>/, "5.00")
+      .replace(/<currency code[^<>]*>/, "USD")
+      .replace(/<two-letter[^<>]*>/g, "US")
+      .replace(/<return days[^<>]*>/, "30")
+      .replace(/<https:[^<>]*>/, "https://schema.org/MerchantReturnFiniteReturnWindow");
+
+  test("paste the fix, audit again, and both gaps are closed on every platform", () => {
+    expect(verdicts(page({ ld: product }))).toEqual(["gap", "gap"]);
+    for (const { id } of PLATFORMS) {
+      const { jsonld } = buildPatches({ origin: ORIGIN, platform: id, storeName: "Northwind", productData: "complete" });
+      expect([id, ...verdicts(page({ ld: product, body: fill(jsonld) }))]).toEqual([id, "pass", "pass"]);
+    }
+  });
+
+  test("the fix asks only for the terms the page doesn't state yet, so the two can't contradict each other", () => {
+    const shipping = { "@type": "OnlineStore", hasShippingService: { shippingConditions: { shippingRate: { value: 5, currency: "USD" } } } };
+    const returns = { "@type": "OnlineStore", hasMerchantReturnPolicy };
+    const asked = (jsonld: string) => ["hasShippingService", "hasMerchantReturnPolicy"].filter((term) => jsonld.includes(term));
+    for (const [platform, head] of [["Custom", ""], ["Shopify", '<script src="https://cdn.shopify.com/s/files/theme.js"></script>']] as const) {
+      const patches = (ld: unknown, ...stated: unknown[]) => auditHtml(page({ ld, head, body: block(...stated) }), { origin: ORIGIN }).patches;
+      for (const [stated, missing, advice, silent] of [
+        [returns, "hasShippingService", /several countries/, /return rule/],
+        [shipping, "hasMerchantReturnPolicy", /return rule/, /several countries/],
+      ] as const) {
+        const { jsonld, where } = patches(product, stated);
+        expect([where.platform, ...asked(jsonld)]).toEqual([platform, missing]);
+        expect(where.jsonld).toMatch(advice);
+        expect(where.jsonld).not.toMatch(silent);
+        expect(verdicts(page({ ld: product, head, body: block(stated) + fill(jsonld) }))).toEqual(["pass", "pass"]);
+      }
+      const both = patches(product, shipping, returns);
+      expect(both.jsonld).toBe("<!-- Nothing to paste: your store already states its shipping and returns. -->");
+      expect(both.where.jsonld).toBe("Nothing to paste: your store already states its shipping and returns.");
+      // Missing product data is still explained. Only Shopify has code for it.
+      const noProduct = patches(null, shipping, returns);
+      expect(noProduct.where.jsonld).toContain(getPlatform(platform).editLocations.productData);
+      expect([noProduct.jsonld.includes("{{ product | structured_data }}"), asked(noProduct.jsonld)]).toEqual([platform === "Shopify", []]);
+    }
+  });
+
+  test("a shipping cost that is only in the feed still has to go on the pages", () => {
+    const { findings, patches } = auditFeed("id,title,price,availability,shipping\nMUG-1,Cedar Mug,24.00 USD,in_stock,US:Standard:5.00 USD");
+    expect(findings.find((f) => f.id === "commerce.shipping_details")?.status).not.toBe("gap");
+    expect(patches.jsonld).toContain("hasShippingService");
+  });
+
+  test("a blank that was never filled in doesn't count, and the report says so", () => {
+    const pasted = buildPatches({ origin: ORIGIN, platform: "Wix" }).jsonld;
+    const report = auditHtml(page({ ld: product, body: pasted }), { origin: ORIGIN });
+    for (const id of ["commerce.shipping_details", "commerce.return_policy"]) {
+      expect(byId(report, id)).toMatchObject({ status: "gap", evidence: { observed: expect.stringMatching(/blank to fill in.*take that code out before you paste again/) } });
+    }
+    // The old patch, pasted as it was, used to pass.
+    const old = { ...PRODUCT_LD, sku: "<your SKU>", offers: { ...bare, price: "<price, digits only, as shown to shoppers>", shippingDetails: { shippingRate: { value: "<shipping cost>", currency: "USD" } } } };
+    const stale = auditHtml(page({ ld: old }), { origin: ORIGIN });
+    expect([byId(stale, "commerce.offer_fields").status, byId(stale, "commerce.shipping_details").status]).toEqual(["gap", "gap"]);
+  });
+
+  test("an empty term says nothing; free shipping and a link to the policy are answers", () => {
+    for (const empty of [{}, [], { "@type": "MerchantReturnPolicy" }, { "@id": "#elsewhere" }, { shippingRate: { currency: "USD" } }, { doesNotShip: "false" }]) {
+      expect(verdicts(page({ ld: { ...PRODUCT_LD, offers: { ...bare, shippingDetails: empty, hasMerchantReturnPolicy: empty } } }))).toEqual(["gap", "gap"]);
+    }
+    const terms = { shippingDetails: { shippingRate: { value: 0, currency: "USD" } }, hasMerchantReturnPolicy: { merchantReturnLink: `${ORIGIN}/returns` } };
+    expect(verdicts(page({ ld: { ...PRODUCT_LD, offers: { ...bare, ...terms } } }))).toEqual(["pass", "pass"]);
+  });
+
+  test("stated once on the homepage, they count for the product pages too", async () => {
+    const store = { "@type": "OnlineStore", hasShippingService: { shippingConditions: { shippingRate: { value: 5, currency: "USD" } } }, hasMerchantReturnPolicy };
+    const routes = healthyRoutes();
+    routes["/products/cedar-mug"] = { ...routes["/products/cedar-mug"], body: page({ ld: product }) };
+    const statuses = async (home: string) => {
+      const report = await auditUrl(ORIGIN, harness({ ...routes, "/": { ...routes["/"], body: home } }).options);
+      return ["commerce.shipping_details", "commerce.return_policy"].map((id) => byId(report, id));
+    };
+    const home = routes["/"]!.body!;
+    expect((await statuses(home)).map((f) => f.status)).toEqual(["gap", "gap"]);
+    for (const f of await statuses(home + block(store))) expect(f).toMatchObject({ status: "pass", evidence: { observed: expect.stringContaining("whole store on /") } });
+  });
+
+  test("a product page that says nothing counts as one that doesn't state them", async () => {
+    const routes = healthyRoutes();
+    const withBowl = async (ld: unknown) => {
+      const bowl = { ...routes["/products/oak-bowl"], body: page({ path: "/products/oak-bowl", ld }) };
+      const report = await auditUrl(ORIGIN, harness({ ...routes, "/products/oak-bowl": bowl }).options);
+      return { finding: byId(report, "commerce.return_policy"), asked: report.patches.jsonld.includes("hasMerchantReturnPolicy") };
+    };
+    expect(await withBowl(PRODUCT_LD)).toMatchObject({ finding: { status: "pass" }, asked: false });
+    expect(await withBowl(null)).toMatchObject({ finding: { status: "gap", evidence: { observed: expect.stringContaining("1 of 2 product page(s)") } }, asked: true });
+  });
+
+  test("without product data there is nothing to judge, unless the page states them for the store", () => {
+    expect(verdicts(page({ ld: null }))).toEqual(["unknown", "unknown"]);
+    expect(verdicts(page({ ld: null, body: block({ "@type": "OnlineStore", hasMerchantReturnPolicy }) }))).toEqual(["unknown", "pass"]);
+  });
+});
+
+describe("products sold in variants, and prices kept in a list", () => {
+  const offer = (price: string, more: object = {}) => ({ "@type": "Offer", price, priceCurrency: "USD", availability: "https://schema.org/InStock", ...more });
+  const read = (ld: unknown, visible: string) => auditHtml(page({ ld }).replace("Price $24.00", visible), { origin: ORIGIN });
+  const statuses = (report: AuditReport) => ["commerce.offer_fields", "commerce.price_alignment"].map((id) => byId(report, id).status);
+
+  test("the variant on the page is the one that is read", () => {
+    const group = { "@type": "ProductGroup", name: "Mug", hasVariant: [{ "@type": "Product", sku: "S", offers: offer("10.00") }, { "@type": "Product", sku: "L", offers: offer("12.50") }] };
+    expect(statuses(read(group, "$12.50"))).toEqual(["pass", "pass"]);
+    expect(statuses(read(group, "$99"))).toEqual(["pass", "gap"]);
+    const range = { "@type": "Product", name: "Mug", offers: { "@type": "AggregateOffer", lowPrice: "10.00", highPrice: "12.50", priceCurrency: "USD", offers: [offer("10.00"), offer("12.50")] } };
+    expect(statuses(read(range, "From $10"))).toEqual(["pass", "pass"]);
+    // Kept in blocks of their own, and pointed at.
+    const graph = { "@graph": [{ "@type": "ProductGroup", name: "Mug", hasVariant: [{ "@id": "#s" }] }, { "@type": "Product", "@id": "#s", offers: { "@id": "#o" } }, { "@id": "#o", ...offer("10.00") }] };
+    expect(statuses(read(graph, "$10"))).toEqual(["pass", "pass"]);
+  });
+
+  // Google documents this next to listing the variants on their product:
+  // https://developers.google.com/search/docs/appearance/structured-data/product-variants
+  test("variants that each point back at their product are read too, whichever comes first", () => {
+    const mug = { "@type": "ProductGroup", "@id": "#mug", name: "Mug", brand: { name: "Northwind" } };
+    const [small, large] = [["S", "10.00"], ["L", "12.50"]].map(([sku, price]) => ({ "@type": "Product", name: `Mug ${sku}`, sku, isVariantOf: { "@id": "#mug" }, offers: offer(price!) }));
+    for (const nodes of [[mug, small, large], [small, large, mug]]) expect(statuses(read(nodes, "$12.50"))).toEqual(["pass", "pass"]);
+    const alone = read({ ...small, isVariantOf: { ...mug, hasVariant: [{ url: "/products/mug-l" }] } }, "$10");
+    expect([...statuses(alone), byId(alone, "commerce.identifiers").evidence.observed]).toEqual(["pass", "pass", expect.not.stringContaining("brand")]);
+  });
+
+  test("a price range is read from its lowest price, and no price inside it is called wrong", () => {
+    const range = (offers?: object[]) => ({ "@type": "Product", name: "Mug", offers: { "@type": "AggregateOffer", lowPrice: "10.00", highPrice: "20.00", priceCurrency: "USD", availability: "https://schema.org/InStock", ...(offers && { offers }) } });
+    for (const [text, status] of [["$10.00", "pass"], ["$10.00 – $20.00", "pass"], ["$15.00", "unknown"], ["$20.00", "unknown"], ["$9.00", "gap"], ["$25.00", "gap"]] as const) {
+      expect([text, ...statuses(read(range(), text))]).toEqual([text, "pass", status]);
+    }
+    const report = read(range(), "$25.00");
+    expect(byId(report, "commerce.price_alignment").evidence.observed).toContain("JSON-LD price 10.00 to 20.00; visible: $25.00");
+    expect(report.patches.llmsTxt).toContain(": 10.00 to 20.00 USD");
+    // Offers with a price of their own are read one by one, and only the others share the range.
+    expect(statuses(read(range([offer("10.00"), offer("20.00")]), "$20.00"))).toEqual(["pass", "pass"]);
+    expect(statuses(read(range([{ "@type": "Offer", url: "/products/mug?v=1" }]), "$15.00"))).toEqual(["pass", "unknown"]);
+  });
+
+  // WooCommerce 9.5 to 10.8 prints a simple product's price only in this list, next to the crossed-out one.
+  test("a crossed-out or members' price is not taken for the price", () => {
+    const spec = (price: string, more: object = {}) => ({ "@type": "UnitPriceSpecification", price, priceCurrency: "EUR", ...more });
+    const [now, crossedOut] = [spec("48.00"), spec("64.00", { priceType: "https://schema.org/ListPrice" })];
+    const members = spec("40.00", { validForMemberTier: { name: "Gold" } });
+    const listed = (priceSpecification: object[]) =>
+      statuses(read({ "@type": "Product", name: "Mug", offers: [{ "@type": "Offer", priceSpecification, availability: "https://schema.org/InStock" }] }, "48,00&nbsp;€"));
+    for (const list of [[now], [now, crossedOut], [crossedOut, now], [members, now], [crossedOut, spec("48.00", { priceType: "https://schema.org/RegularPrice" })]]) {
+      expect(listed(list)).toEqual(["pass", "pass"]);
+    }
+    // Without the price a shopper pays, the list holds no price.
+    for (const list of [[crossedOut], [members], [members, crossedOut]]) expect(listed(list)[0]).toBe("gap");
+  });
+
+  test("a review app's thinner copy of the product doesn't hide the full one", () => {
+    const full = `<script type="application/ld+json">${JSON.stringify(PRODUCT_LD)}</script>`;
+    // The second one doesn't say which product it rates.
+    for (const named of [{ name: " cedar mug " }, { "@id": "#reviews" }]) {
+      const thin = { "@type": "Product", ...named, aggregateRating: { ratingValue: 4.8 } };
+      expect(byId(auditHtml(page({ ld: thin }), { origin: ORIGIN }), "commerce.product_jsonld").status).toBe("gap");
+      const both = auditHtml(page({ ld: thin, body: full }), { origin: ORIGIN });
+      expect(["commerce.product_jsonld", "commerce.offer_fields"].map((id) => byId(both, id).status)).toEqual(["pass", "pass"]);
+    }
+  });
+});
+
+describe("prices, however they are written", () => {
+  const verdict = (price: string, text: string) => comparePrice(price, extractVisiblePrices(parseHtml(`<p>${text}</p>`).visibleText));
+
+  test("on the page", () => {
+    const shown: Array<[string, string]> = [
+      ["US$1,299.00", "1299.00"], ["NT$1,280", "1280"], ["$64", "64.00"], ["€19,99", "19.99"], ["€ 1.299", "1299"], ["€ 1.299,00", "1299.00"],
+      ["R$ 149,90", "149.90"], ["1.299,00 EUR", "1299.00"], ["EUR 1 299,00", "1299.00"], ["19,99 €", "19.99"], ["19,99&nbsp;&euro;", "19.99"],
+      ["1 299,00 €", "1299.00"], ["1&#8239;299 €", "1299"], ["1 299 EUR", "1299"], ["£0.99", "0.99"], ["$64 128 reviews", "64"],
+      ["1 299.00 EUR", "1299.00"], ["1'299.00 EUR", "1299.00"], ["€1’299.00", "1299.00"],
+    ];
+    for (const [text, price] of shown) expect([text, verdict(price, text)]).toEqual([text, "aligned"]);
+  });
+
+  test("in the data", () => {
+    for (const [price, text] of [["19,99", "€19,99"], ["1.299,00", "€ 1.299,00"], ["1,299.00", "$1,299.00"], ["1'299.00", "€1'299.00"], ["1\n299,00", "€ 1.299,00"]] as const) {
+      expect([price, verdict(price, text)]).toEqual([price, "aligned"]);
+    }
+    // A program reads 1.299 in the data as one and a bit, so a shop that means 1299 has to know.
+    for (const [price, text] of [["18.99", "€19,99"], ["1.299", "€ 1.299"], ["1.299", "€ 1.299 Gift wrap €5"], ["65", "US$64.00"], ["65", "Now $64 in stock"]] as const) expect([price, verdict(price, text)]).toEqual([price, "mismatch"]);
+    // Digits that are part of another number, or a percentage, aren't that price.
+    for (const [price, text] of [["299", "$1,299.00"], ["19", "$19.99"], ["25", "$20.00 with 25% off"], ["24", "$29 with a discount of $24"]] as const) expect([text, verdict(price, text)]).toEqual([text, "mismatch"]);
+  });
+
+  test("a price that can be read another way is never called wrong", () => {
+    for (const [price, text] of [["19.99", "19,99 € 24,99 €"], ["19.99", "Kostenloser Versand ab 50 €"], ["1299", "€ 1 299"], ["299", "Größe 42 299 €"], ["299", "Größe 42 299.00 EUR"], ["129900", "$1,29,900"]] as const) {
+      expect([text, verdict(price, text)]).toEqual([text, "unknown"]);
+    }
+    // Small raised cents.
+    for (const text of ["$19<sup>99</sup>", "$19<sup>.99</sup>", "$19<span>.</span><span>99</span>", "19<sup>€99</sup>", "19€99", "19<sup>99</sup> USD"]) {
+      expect([text, verdict("19.99", text)]).toEqual([text, "unknown"]);
+    }
+    // The right price in a way of writing we don't read, next to an amount we do. And a price on request is often 0 in the data.
+    for (const [price, text] of [["199.00", "199 kr Gift wrap €5"], ["1299", "$1<span>,</span>299 Gift wrap $5"], ["49", "49,- € Gift card €10"], ["12.500", "KWD 12.500 Gift wrap $5"], ["12.345", "KWD 12.345 Gift wrap $5"], ["0", "$64.00"]] as const) {
+      expect([text, verdict(price, text)]).toEqual([text, "unknown"]);
+    }
+    // "Discount" can end the words in front of the price.
+    for (const [price, text] of [["19.99", "Was $24.99 Price after discount $19.99"], ["199", "原價 NT$249 折扣 NT$199"]] as const) expect([text, verdict(price, text)]).toEqual([text, "unknown"]);
+    // A list of amounts without the text they were read from can't show that a price is missing from that text.
+    expect(comparePrice("199.00", [...extractVisiblePrices("199 kr Gift wrap €5")])).toBe("unknown");
+  });
+
+  test("an amount that belongs to another product on the page isn't held against this one", () => {
+    const shirt = (name: string, price: string) => ({ "@type": "Product", name, offers: { "@type": "Offer", price, priceCurrency: "USD", availability: "InStock" } });
+    const status = (shown: string, ...data: object[]) => {
+      const html = `<title>Shirt</title>${data.map((d) => `<script type="application/ld+json">${JSON.stringify(d)}</script>`).join("")}<p>${shown}</p>`;
+      return byId(auditHtml(html, { origin: ORIGIN, path: "/products/shirt" }), "commerce.price_alignment").status;
+    };
+    expect(status("$64.00", shirt("Shirt, red", "19.99"), shirt("Shirt, blue", "64.00"))).toBe("unknown");
+    // The colours can share one name, and either of them can come first.
+    for (const [first, second] of [["19.99", "64.00"], ["64.00", "19.99"]] as const) {
+      expect(["unknown", "pass"]).toContain(status("$64.00", shirt("Shirt", first), shirt("Shirt", second)));
+      expect(status("$24.99", shirt("Shirt", first), shirt("Shirt", second))).toBe("gap");
+    }
+    expect(status("$24.99", shirt("Shirt, red", "19.99"), shirt("Shirt, blue", "64.00"))).toBe("gap");
+  });
+
+  test("in a feed", () => {
+    const amounts = ["19,99 EUR", "1.299,00 EUR", "1 299,00 EUR", "1'299.00 CHF", "1’299.00 CHF", "1,299.00 USD", "380.00 HKD", "HKD 380", "1.299.000 VND"];
+    expect(parseFeed(`id\tprice\n${amounts.map((a, i) => `${i}\t${a}`).join("\n")}`).rows.map((r) => r.priceAmount)).toEqual(["19.99", "1299", "1299", "1299", "1299", "1299.00", "380.00", "380", "1299000"]);
+    const feed = "id,title,price,availability\nMUG-1,Cedar Mug,\"24,00 USD\",in_stock";
+    expect(byId(auditHtml(page(), { origin: ORIGIN, feed }), "commerce.feed_consistency").status).toBe("pass");
   });
 });
 
@@ -566,6 +918,21 @@ describe("robots, llms and feed audits", () => {
     expect(bad.evidence.observed).toContain("duplicated");
     expect(auditLlmsTxt("<!doctype html><html></html>").findings[0]!.status).toBe("gap");
     expect(parseLlmsTxt("```\n# not a title\n```\n").title).toBeNull();
+  });
+
+  test("a file without a summary line passes: Shopify writes every store's that way, and only the title is required", () => {
+    const { status, evidence } = auditLlmsTxt(LLMS.replace(/^>.*\n/m, "")).findings[0]!;
+    expect([status, evidence.observed]).toEqual(["pass", expect.stringContaining("not mentioned (recommended): summary")]);
+  });
+
+  test("Markdown sent as a web page counts, the only way BigCommerce has, and a page of the shop doesn't", async () => {
+    for (const [body, status] of [[LLMS, "pass"], [page({ path: "/llms.txt" }), "gap"], ["Page # not found", "gap"]] as const) {
+      const route = { body, headers: { "content-type": "text/html; charset=UTF-8" } };
+      const report = await auditUrl(ORIGIN, harness({ ...healthyRoutes(), "/llms.txt": route, "/llms-full.txt": route }).options);
+      const { status: found, evidence } = byId(report, "geo.llms_txt");
+      expect([body.slice(0, 20), found, /served instead of a text file/.test(evidence.observed)]).toEqual([body.slice(0, 20), status, status === "gap"]);
+      if (status === "pass") expect(evidence.observed).toContain("llms-full.txt present");
+    }
   });
 
   test("parses XML, CSV and TSV feeds", () => {
@@ -621,6 +988,11 @@ describe("hostile input stays linear", () => {
     ["ampersands", "&#".repeat(n * 4)],
     ["digit runs", `<p>${"1".repeat(n * 4)}</p>`],
     ["price-like runs", `<p>${"$1,".repeat(n)}</p>`],
+    ["spaced digits", `<p>${"1 234 € ".repeat(n)}${"1 234 ".repeat(n)}</p>`],
+    ["one term, many pointers", `<script type="application/ld+json">${JSON.stringify([
+      ...Array.from({ length: 8_000 }, () => ({ "@type": "Offer", hasMerchantReturnPolicy: { "@id": "#big" } })),
+      { "@type": "MerchantReturnPolicy", "@id": "#big", days: Array(60_000).fill(0), last: "<blank>" },
+    ])}</script>`],
     ["deep JSON-LD", `<script type="application/ld+json">${"[".repeat(5000)}${"]".repeat(5000)}</script>`],
   ])("HTML: %s", (_name, html) => {
     within(3000, () => auditHtml(html, { origin: ORIGIN, path: "/products/x" }));
@@ -667,10 +1039,31 @@ describe("formatters", () => {
     expect(md).toContain("# Store audit: developer handoff");
     expect(md).toContain("- [ ] **Product JSON-LD**");
     expect(md).toContain("### Store team");
+    expect(md).toContain("### JSON-LD to paste");
+    // GitHub drops a bare tag, and the instruction would lose its point.
+    expect(md).toContain("The shared `<head>` of your site");
+    // It also joins lines, so each step needs a blank line around it.
+    expect(md).toContain("for every @.\n\nReplace each `<...>`");
     expect(md).not.toContain("\u001b");
     // Every mention sits inside a code span.
     for (const line of md.split("\n")) {
       if (line.includes("@octocat") && !line.startsWith(" ")) expect(line).toMatch(/`[^`]*@octocat[^`]*`/);
+    }
+  });
+
+  test("a gap in a feed is filled in the feed, so its brief holds no code for the pages", () => {
+    const feed = auditFeed("id,title,price\n1,Mug,5 USD");
+    const md = formatMarkdown(feed);
+    expect(md).toContain("**Shipping details**");
+    expect(md).toContain("Do: Fill in the shipping column");
+    expect(md).toContain("Do: Give every row its price with the ISO currency code");
+    expect(md).not.toContain("JSON-LD to paste");
+    // On a page the same gap is filled with the code. SARIF says what to do in two places.
+    const { shippingDetails, ...offers } = PRODUCT_LD.offers;
+    for (const [report, advice] of [[feed, "Fill in the shipping column"], [auditHtml(page({ ld: { ...PRODUCT_LD, offers } }), { origin: ORIGIN }), "JSON-LD to paste"]] as const) {
+      const { tool, results } = JSON.parse(formatSarif(report)).runs[0];
+      const shipping = (x: { id?: string; ruleId?: string }) => (x.id ?? x.ruleId) === "commerce.shipping_details";
+      expect([tool.driver.rules.find(shipping).help.text, results.find(shipping).message.text]).toEqual([expect.stringContaining(advice), expect.stringContaining(advice)]);
     }
   });
 

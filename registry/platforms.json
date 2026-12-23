@@ -15,9 +15,10 @@
         "protocol": "platform"
       },
       "editLocations": {
-        "robotsTxt": "Online Store > Themes > Edit code > Add a new template > robots.txt (templates/robots.txt.liquid).",
-        "llmsTxt": "Upload llms.txt in Content > Files, then add a URL redirect from /llms.txt to the file URL in Online Store > Navigation > URL Redirects.",
-        "jsonld": "Online Store > Themes > Edit code > sections/main-product.liquid, inside the product section (replace any existing Product JSON-LD)."
+        "robotsTxt": "Save a copy of your current /robots.txt first, so you can compare. Then go to Online Store > Themes > ... > Edit code and open the Templates folder. If robots.txt.liquid isn't there yet, right-click the folder, choose New File, give it that name, paste this in place of anything already in it, and save. The first lines keep Shopify's own rules. If the file is already there, add only the lines from the first # on, at the end, and remove an older group for the same crawler.",
+        "llmsTxt": "Shopify writes /llms.txt for every store and keeps it up to date, so most stores have nothing to do here. For your own text, go to Online Store > Themes > ... > Edit code, right-click the Templates folder, choose New File and name it llms.txt.liquid. Paste this there, replace each <...>, the < and > too, with your own details, and save. It replaces Shopify's version, so you keep it up to date yourself.",
+        "jsonld": "Online Store > Themes > Edit theme (or Customize) > Footer > Add section > Custom Liquid. Paste it there and save. The footer is on every page, so one paste covers the whole store.\nIf it leaves a blank strip, set that section's padding to 0. If your theme doesn't offer Custom Liquid there, duplicate the theme first, then use Edit code > layout/theme.liquid, just above </body>.",
+        "productData": "Online Store > Themes > Edit theme (or Customize). Choose Products > Default product at the top, then Template > Add section > Custom Liquid. Paste it there and save. Every product on that template then lists its own name, price, currency and stock.\nIf some products use another template, do the same there. If you once pasted a product block yourself, for example from an older Baskon report, duplicate the theme first, then take out only that block, the one with a single product's name and price typed in, or the two can disagree. If the new section leaves a blank strip, set its padding to 0. If your theme doesn't offer Custom Liquid there, duplicate the theme first, then use Edit code and paste it below everything else in templates/product.liquid. If that file isn't there, do the same in sections/main-product.liquid. If neither file is there, ask your theme's developer."
       },
       "wafNotes": "Edge firewall and bot rules are run by Shopify. Report blocked crawlers to Shopify support."
     },
@@ -35,9 +36,10 @@
         "protocol": "platform"
       },
       "editLocations": {
-        "robotsTxt": "SHOPLINE manages robots.txt. Send these rules to SHOPLINE support or check Preferences > SEO.",
-        "llmsTxt": "SHOPLINE serves root files itself. Ask SHOPLINE support to publish /llms.txt for your domain.",
-        "jsonld": "Online Store > Theme > Edit code (or Custom code > Head) on the product page template. If the theme hides this, ask SHOPLINE support."
+        "robotsTxt": "Hong Kong and Taiwan: SHOPLINE writes robots.txt, so send these crawler rules to SHOPLINE support. Other regions: Channels > Online Store > Preferences > Robots.txt Management > Use custom robots.txt > Edit. Add them at the end and keep the rules that are there.",
+        "llmsTxt": "Hong Kong and Taiwan: SHOPLINE writes llms.txt for you. To add to it, go to Marketing & Tracker > Search & Crawler Management > AI Search Optimization > Edit AI-Readable Content > Edit. Paste this, from the first ## line on, below what is already there, replace each <...>, the < and > too, with your own details, and save. Other regions: save this as llms.txt and replace each <...>, the < and > too, with your own details. Upload it under Settings > File library, then under Settings > Domains add a 301 redirect from /llms.txt to the file's link.",
+        "jsonld": "Hong Kong and Taiwan: Online Store Design > Pages > Advanced Page > Footer. If SHOPLINE asks you to enable a new footer builder, or this footer isn't the one your store shows now, stop: publishing it would replace your store's footer. Otherwise choose Widget > Custom liquid (or Custom Script), paste it there and publish. The footer is on every page, so one paste covers the whole store. Other regions: Apps > Custom Code > Add code, for all pages, position Top. Paste it there, fill in each <...> as explained below, and choose Add. If you had to stop, or find neither menu, fill in each <...> and send the block to SHOPLINE support.",
+        "productData": "Each product's own name, price, currency and stock have to come from the product template. In Hong Kong and Taiwan the e-Commerce plan prints them, and on a Premium, O2O or Enterprise plan you install the Structured Data SEO app (App > App Store). If they are still missing, ask SHOPLINE support."
       },
       "wafNotes": "Edge rules are run by SHOPLINE. Ask support to allow the shopping and search crawlers you want."
     },
@@ -56,8 +58,9 @@
       },
       "editLocations": {
         "robotsTxt": "Edit robots.txt in the web root, or your SEO plugin's robots.txt editor.",
-        "llmsTxt": "Upload llms.txt to the WordPress web root (the folder with wp-config.php).",
-        "jsonld": "Your SEO plugin's schema settings, or the woocommerce_structured_data_product filter in a child theme's functions.php."
+        "llmsTxt": "Save this as llms.txt and replace each <...>, the < and > too, with your own details. Then upload it to the WordPress web root, next to wp-config.php, so it is served at /llms.txt as plain text.",
+        "jsonld": "Under Plugins, install the free plugin WPCode. Then go to Code Snippets > Header & Footer > Header. Paste it there, after any code already in the box, and save. It prints on every page, so one paste covers the whole store.",
+        "productData": "Each product's own name, price, currency and stock have to come from the product template. WooCommerce normally prints them, so a theme or plugin may have changed that. Look at the product schema setting of your SEO plugin, or ask your developer."
       },
       "wafNotes": "Check your security plugin, host firewall and CDN bot rules."
     },
@@ -76,8 +79,9 @@
       },
       "editLocations": {
         "robotsTxt": "CYBERBIZ manages robots.txt. Send these rules to CYBERBIZ support.",
-        "llmsTxt": "CYBERBIZ serves root files itself. Ask CYBERBIZ support to publish /llms.txt.",
-        "jsonld": "CYBERBIZ admin > Store settings > SEO / custom head code on product pages; otherwise ask CYBERBIZ support."
+        "llmsTxt": "First replace each <...>, the < and > too, with your own details. Then ask CYBERBIZ support to publish this text as /llms.txt at your domain root.",
+        "jsonld": "Fill in each <...> as explained below. Then ask CYBERBIZ support where your plan takes custom head code, or send them the block and ask for it on every page. One block covers the whole store.",
+        "productData": "Each product's own name, price, currency and stock have to come from the product template, so ask CYBERBIZ support to add them as schema.org Product data."
       },
       "wafNotes": "Edge rules are run by CYBERBIZ."
     },
@@ -95,8 +99,9 @@
       },
       "editLocations": {
         "robotsTxt": "91APP manages robots.txt. Send these rules to your 91APP account manager.",
-        "llmsTxt": "91APP serves root files itself. Ask your 91APP account manager to publish /llms.txt.",
-        "jsonld": "91APP manages product templates. Send this JSON-LD to your 91APP account manager."
+        "llmsTxt": "First replace each <...>, the < and > too, with your own details. Then ask your 91APP account manager to publish this text as /llms.txt.",
+        "jsonld": "Fill in each <...> as explained below, then send the block to your 91APP account manager and ask for it on every page. One block covers the whole store.",
+        "productData": "Each product's own name, price, currency and stock have to come from the product template, so ask your account manager to add them as schema.org Product data too."
       },
       "wafNotes": "Edge rules are run by 91APP."
     },
@@ -107,15 +112,16 @@
       ],
       "ownership": {
         "robots": "merchant",
-        "root_files": "platform",
+        "root_files": "shared",
         "edge": "platform",
         "product_schema": "shared",
         "protocol": "platform"
       },
       "editLocations": {
-        "robotsTxt": "Wix dashboard > Marketing & SEO > SEO > Robots.txt editor.",
-        "llmsTxt": "Wix cannot host arbitrary root files. Ask Wix support, or host llms.txt on a subdomain you control.",
-        "jsonld": "Wix dashboard > Marketing & SEO > SEO > SEO Settings > Product pages > Structured data markup."
+        "robotsTxt": "SEO & GEO > Robots.txt Editor. Add the shopping-agent groups below the Wix defaults.",
+        "llmsTxt": "If your site is on a paid plan and has its own domain, Wix writes llms.txt for you and keeps it up to date. To add to it, go to SEO & GEO > Go to llms.txt > More Actions > Edit file > Continue. Paste this, from the first ## line on, below what is already there, replace each <...>, the < and > too, with your own details, and choose Save Changes. Once you edit it, Wix stops updating it.",
+        "jsonld": "Settings > Custom Code > Add Custom Code > All pages > Head. Paste it there and apply. One paste covers the whole store. Wix asks for a published site with its own domain first.",
+        "productData": "Each product's own name, price, currency and stock have to come from the product template. Wix normally prints them: in SEO & GEO > SEO Settings > Products, choose Edit next to Structured data markup and see that the preset markup is included."
       },
       "wafNotes": "Edge rules are run by Wix."
     },
@@ -126,15 +132,16 @@
       ],
       "ownership": {
         "robots": "shared",
-        "root_files": "platform",
+        "root_files": "shared",
         "edge": "platform",
         "product_schema": "shared",
         "protocol": "platform"
       },
       "editLocations": {
         "robotsTxt": "Squarespace manages robots.txt. Settings > Crawlers controls whether AI crawlers are blocked.",
-        "llmsTxt": "Squarespace cannot host arbitrary root files. Ask Squarespace support.",
-        "jsonld": "Product page settings > Advanced > Page Header Code Injection."
+        "llmsTxt": "On version 7.1: SEO/AI Visibility > SEO Settings > LLMS.txt. Paste it there, replace each <...>, the < and > too, with your own details, and save. Version 7.0 has no place for it.",
+        "jsonld": "Pages > Custom Code > Code Injection > Header (on version 7.0, Pages > Website Tools > Code Injection > Header). Paste it there, after any code already in the box, and save. It prints on every page, so one paste covers the whole store. Code Injection comes with the Core, Plus and Advanced plans and some older ones.",
+        "productData": "Each product's own name, price, currency and stock have to come from the product template. Squarespace prints them for products in a store page and doesn't let you edit them, so ask Squarespace support why they are missing."
       },
       "wafNotes": "Edge rules are run by Squarespace."
     },
@@ -152,8 +159,9 @@
       },
       "editLocations": {
         "robotsTxt": "Settings > Website > Search Engine Robots.",
-        "llmsTxt": "Upload llms.txt to the store root via WebDAV.",
-        "jsonld": "Storefront > Themes > Advanced > Edit theme files > templates/components/products/schema.html."
+        "llmsTxt": "Storefront > Web pages > Create a Web Page. Choose the page type \"Contain raw HTML entered in the text area below\", enter /llms.txt as the Page URL and leave the navigation menu box unticked. Paste it there, replace each <...>, the < and > too, with your own details, and save.",
+        "jsonld": "Storefront > Script Manager > Create a script (Placement: Header, Location: Storefront pages, Script category: Essential, Script type: Script). Paste it there and save. One paste covers the whole store.",
+        "productData": "Each product's own name, price, currency and stock have to come from the product template. Most themes print them with the line {{> components/products/schema}} in templates/pages/product.html, just above {{/partial}}, so ask your developer to restore it. If only products with several prices lack a price, the theme itself leaves it out, so ask them to add it."
       },
       "wafNotes": "Edge rules are run by BigCommerce."
     },
@@ -172,8 +180,9 @@
       },
       "editLocations": {
         "robotsTxt": "Edit robots.txt in the web root.",
-        "llmsTxt": "Serve llms.txt from the web root so it loads at /llms.txt.",
-        "jsonld": "Your product page template, inside <head> or right before </body>."
+        "llmsTxt": "Save this as llms.txt and replace each <...>, the < and > too, with your own details. Then serve it from the web root at /llms.txt.",
+        "jsonld": "The shared <head> of your site, so that every page carries it. One paste covers the whole store. In a Blade or Razor template, write @@ for every @.",
+        "productData": "Each product's own name, price, currency and stock have to come from the product template, so ask your developer to print them there as schema.org Product data."
       },
       "wafNotes": "Check your CDN, firewall and rate limit rules."
     }

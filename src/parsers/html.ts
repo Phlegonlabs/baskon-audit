@@ -23,6 +23,8 @@ export interface ProductObservation {
   image: string | null;
   description: string | null;
   price: string | null;
+  /** The highest price, when the data gives a range. `price` is then the lowest. */
+  priceTo?: string;
   priceCurrency: string | null;
   availability: string | null;
   hasOffer: boolean;
@@ -34,6 +36,8 @@ export interface VisiblePrice {
   raw: string;
   amount: number;
   currency: string | null;
+  /** Another reading is possible ("1 299" is 1299, or 299 after something else), so this can't show that a price is wrong. */
+  unsure?: true;
 }
 
 export type PriceAlignment = "aligned" | "mismatch" | "unknown";
@@ -288,8 +292,119 @@ export function findProductNodes(blocks: JsonLdBlock[]): JsonObject[] {
   return out;
 }
 
+/** One of our own "<...>" blanks, never filled in or filled in with its brackets left on. It is not an answer. */
+const BLANK = /^<[^<>]+>$/;
+/** What is left of one when only its brackets are taken off: the end of our hint, or both of its addresses. */
+const HINT = /, e\.g\. USD?$|, 0 if free$| if you take no returns$|schema\.org\/.*schema\.org\//;
+
+export function hasBlank(v: unknown, depth = 0): boolean {
+  if (typeof v === "string") return BLANK.test(v.trim()) || HINT.test(v.trim());
+  if (depth > 8 || typeof v !== "object" || v === null) return false;
+  return Object.values(v).some((x) => hasBlank(x, depth + 1));
+}
+
+/** One answer each for shipping and returns. */
+export interface StorePolicies {
+  shipping: boolean;
+  returns: boolean;
+}
+
+/** The fields that answer a shopper: what delivery costs, and whether the goods can go back. */
+const ANSWERS: Record<keyof StorePolicies, string[]> = {
+  shipping: ["shippingRate", "doesNotShip"],
+  returns: ["returnPolicyCategory", "merchantReturnDays", "merchantReturnLink"],
+};
+
+/** True when a value holds something to read. A currency on its own isn't an amount. */
+function filled(v: unknown, depth = 0): boolean {
+  if (typeof v === "string") return v.trim() !== "";
+  if (typeof v !== "object" || v === null) return typeof v === "number";
+  return depth < 8 && Object.entries(v).some(([key, x]) => !key.startsWith("@") && key !== "currency" && filled(x, depth + 1));
+}
+
+const isTrue = (v: unknown): boolean => /(^|\/)true$/i.test(String(v));
+const listOf = (v: unknown): unknown[] => (Array.isArray(v) ? v : [v]);
+
+export interface LinkedData {
+  /** Every typed node, however deeply it is nested. */
+  nodes: JsonObject[];
+  /** Follows an {"@id": "..."} pointer to the node it names on the same page. */
+  follow(v: unknown): unknown;
+  /** A term counts when it answers the shopper's question and none of our blanks is left in it. */
+  stated(kind: keyof StorePolicies, term: unknown): boolean;
+}
+
+/** One page's structured data. Many pointers can name one large node, so each term is read once. */
+export function linkedData(blocks: JsonLdBlock[]): LinkedData {
+  const nodes: JsonObject[] = [];
+  const walk = (v: unknown, depth: number) => {
+    if (depth > 12 || typeof v !== "object" || v === null) return;
+    if (isObject(v) && typesOf(v).length) nodes.push(v);
+    for (const child of Object.values(v)) walk(child, depth + 1);
+  };
+  for (const b of blocks) if (b.ok) walk(b.data, 0);
+
+  // Nodes with the same "@id" describe one thing between them, so a short mention can't hide the full one.
+  const byId = new Map<unknown, JsonObject>();
+  for (const node of nodes) {
+    if (!node["@id"]) continue;
+    const whole = byId.get(node["@id"]) ?? (Object.create(null) as JsonObject);
+    for (const key of Object.keys(node)) if (!(key in whole)) whole[key] = node[key];
+    byId.set(node["@id"], whole);
+  }
+  const isPointer = (v: JsonObject) => Object.keys(v).every((k) => k.startsWith("@"));
+  const follow = (v: unknown) => (isObject(v) && isPointer(v) ? (byId.get(v["@id"]) ?? v) : v);
+
+  /** Looks through a term and what it points to. The answer sits near the top, so a huge page can't make this slow. */
+  const answers = (kind: keyof StorePolicies, term: unknown): boolean => {
+    const seen = new Set<unknown>();
+    const queue = [term];
+    for (const v of queue) {
+      if (seen.size >= 1000) break;
+      if (typeof v !== "object" || v === null || seen.has(v)) continue;
+      seen.add(v);
+      const node = follow(v);
+      if (node !== v) queue.push(node);
+      else
+        for (const [key, x] of Object.entries(v)) {
+          if (ANSWERS[kind].includes(key) && (key === "doesNotShip" ? isTrue(x) : filled(x))) return true;
+          queue.push(x);
+        }
+    }
+    return false;
+  };
+  const read = { shipping: new Map<unknown, boolean>(), returns: new Map<unknown, boolean>() };
+  const complete = (kind: keyof StorePolicies, term: unknown): boolean => {
+    const node = follow(term);
+    let known = read[kind].get(node);
+    if (known === undefined) read[kind].set(node, (known = !hasBlank(node) && answers(kind, node)));
+    return known;
+  };
+  return { nodes, follow, stated: (kind, term) => (Array.isArray(term) ? term.length > 0 && term.every((t) => complete(kind, t)) : complete(kind, term)) };
+}
+
+/** Terms a store states once for everything it sells, on any kind of store. Terms on a product or an offer are read with the product. */
+export function findStorePolicies(blocks: JsonLdBlock[]): StorePolicies {
+  const { nodes, stated } = linkedData(blocks);
+  const sold = new Set([...PRODUCT_TYPES, "offer", "aggregateoffer"]);
+  const stores = nodes.filter((node) => !typesOf(node).some((t) => sold.has(t.toLowerCase())));
+  return {
+    shipping: stores.some((s) => stated("shipping", s["hasShippingService"])),
+    returns: stores.some((s) => stated("returns", s["hasMerchantReturnPolicy"])),
+  };
+}
+
+/** Which terms were pasted with a blank still in them. */
+export function findUnfilledTerms(blocks: JsonLdBlock[]): StorePolicies {
+  const { nodes } = linkedData(blocks);
+  return {
+    shipping: nodes.some((n) => hasBlank(n["hasShippingService"]) || hasBlank(n["shippingDetails"])),
+    returns: nodes.some((n) => hasBlank(n["hasMerchantReturnPolicy"])),
+  };
+}
+
 function str(v: unknown): string | null {
-  if (typeof v === "string") return v.trim() || null;
+  if (typeof v === "string") return BLANK.test(v.trim()) ? null : v.trim() || null;
   if (typeof v === "number" && Number.isFinite(v)) return String(v);
   return null;
 }
@@ -299,24 +414,48 @@ function nameOf(v: unknown): string | null {
   return isObject(x) ? str(x["name"]) : str(x);
 }
 
-function firstOffer(offers: unknown, depth = 0): JsonObject | null {
-  if (Array.isArray(offers)) return offers.find(isObject) ?? null;
-  if (!isObject(offers)) return null;
-  const aggregate = typesOf(offers).some((t) => t.toLowerCase() === "aggregateoffer");
-  if (aggregate && depth < 4 && offers["price"] == null && offers["lowPrice"] == null) {
-    return firstOffer(offers["offers"], depth + 1) ?? offers;
-  }
-  return offers;
+/** Every offer on a product. What an AggregateOffer says holds for the offers inside it, but a price of their own replaces its range. */
+function offersOf(v: unknown, depth = 0): JsonObject[] {
+  return listOf(v).filter(isObject).flatMap((offer) => {
+    const inner = depth < 4 ? offersOf(offer["offers"], depth + 1) : [];
+    const { price, lowPrice, highPrice, ...rest } = offer;
+    return inner.length ? inner.map((o) => ({ ...(priceOf(o) ? rest : offer), ...o })) : [offer];
+  });
 }
 
-export function evaluateProduct(node: JsonObject): ProductObservation {
-  // A ProductGroup usually carries its offers on the first variant.
-  const variants = node["hasVariant"];
-  const variant = (Array.isArray(variants) ? variants.find(isObject) : isObject(variants) ? variants : undefined) ?? {};
-  const offer = firstOffer(node["offers"] ?? variant["offers"]);
-  const spec = offer && isObject(offer["priceSpecification"]) ? offer["priceSpecification"] : null;
+/** The product a variant points back at. Google documents this way of writing variants next to listing them on the product. */
+const groupIdOf = (node: JsonObject) => (isObject(node["isVariantOf"]) ? node["isVariantOf"]["@id"] : undefined);
+
+/** What the offer costs now. A shop may list it next to a crossed-out, a recommended and a members' price, which aren't what a shopper pays. */
+const priceSpecOf = (offer: JsonObject | null): JsonObject | null => {
+  const specs = listOf(offer?.["priceSpecification"]).filter(isObject).filter((s) => !s["validForMemberTier"]);
+  const typed = (type: RegExp) => specs.find((s) => type.test(String(s["priceType"] ?? "")));
+  return typed(/^$|SalePrice$/i) ?? typed(/RegularPrice$/i) ?? null;
+};
+/** Pages show a price range from its lowest price. */
+const priceOf = (offer: JsonObject | null) => str(offer?.["lowPrice"]) ?? str(offer?.["price"]) ?? str(priceSpecOf(offer)?.["price"]);
+/** "64.00", or "10.00 to 20.00" for a range. */
+export const priceText = (p: ProductObservation | undefined): string | null => (p?.priceTo ? `${p.price} to ${p.priceTo}` : p?.price ?? null);
+/** 64 and "64.00" are the same price, and so are "1,299.00" and "1.299,00". */
+const amountOf = (price: string | null) => (price !== null && /^\d[\d.,'’\s]*$/.test(price) ? Number(plainAmount(price)) : NaN).toFixed(2);
+
+/**
+ * A product sold in variants keeps its offers on them, so those are read under the product's own name.
+ * A page shows one variant at a time: that one is read, or the first when the visible price doesn't tell.
+ */
+export function evaluateProduct(product: JsonObject, { nodes, follow, stated }: LinkedData = linkedData([]), visible: VisiblePrice[] = []): ProductObservation {
+  // What all variants share is on the product they belong to.
+  const group = follow(product["isVariantOf"]);
+  const data: JsonObject = { ...(isObject(group) ? group : {}), ...product };
+  const pointedAt = (v: unknown) => [...new Set(listOf(v).map(follow))].filter(isObject);
+  const own = offersOf(pointedAt(data["offers"])).map((offer) => ({ offer, variant: null }));
+  const variants = own.length ? [] : [...pointedAt(data["hasVariant"]), ...nodes.filter((n) => data["@id"] && groupIdOf(n) === data["@id"])];
+  const sold = own.length ? own : variants.flatMap((variant) => offersOf(pointedAt(variant["offers"])).map((offer) => ({ offer, variant })));
+  const shown = new Set(visible.map((v) => v.amount.toFixed(2)));
+  const { offer, variant } = sold.find((s) => shown.has(amountOf(priceOf(s.offer)))) ?? sold[0] ?? { offer: null, variant: variants[0] };
+  const node: JsonObject = { ...variant, ...data };
   const pick = (...keys: string[]): string | null => {
-    for (const source of [node, offer, variant]) {
+    for (const source of [node, offer]) {
       for (const key of keys) {
         const v = str(source?.[key]);
         if (v) return v;
@@ -324,23 +463,63 @@ export function evaluateProduct(node: JsonObject): ProductObservation {
     }
     return null;
   };
+  const states = (kind: keyof StorePolicies, term: string) =>
+    stated(kind, data[term]) || [variants, sold.map((s) => s.offer)].some((all) => all.length > 0 && all.every((x) => stated(kind, x[term])));
   const image = Array.isArray(node["image"]) ? node["image"][0] : node["image"];
+  const price = priceOf(offer);
+  const priceTo = str(offer?.["highPrice"]);
   return {
     name: str(node["name"]),
     sku: pick("sku"),
     gtin: pick("gtin", "gtin13", "gtin12", "gtin14", "gtin8"),
     mpn: pick("mpn"),
-    brand: nameOf(node["brand"]) ?? nameOf(variant["brand"]),
-    url: str(node["url"]) ?? str(offer?.["url"]),
+    brand: nameOf(node["brand"]),
+    url: pick("url"),
     image: isObject(image) ? str(image["url"]) : str(image),
     description: str(node["description"]),
-    price: str(offer?.["price"]) ?? str(offer?.["lowPrice"]) ?? str(spec?.["price"]),
-    priceCurrency: str(offer?.["priceCurrency"]) ?? str(spec?.["priceCurrency"]),
+    price,
+    ...(price && priceTo && priceTo !== price ? { priceTo } : {}),
+    priceCurrency: str(offer?.["priceCurrency"]) ?? str(priceSpecOf(offer)?.["priceCurrency"]),
     availability: str(offer?.["availability"]),
     hasOffer: offer !== null,
-    hasShipping: offer?.["shippingDetails"] != null || node["shippingDetails"] != null,
-    hasReturnPolicy: offer?.["hasMerchantReturnPolicy"] != null || node["hasMerchantReturnPolicy"] != null,
+    hasShipping: states("shipping", "shippingDetails"),
+    hasReturnPolicy: states("returns", "hasMerchantReturnPolicy"),
   };
+}
+
+/**
+ * The page's own product: the first one with a name. A review or SEO app often describes the same product again with
+ * only part of the facts, sometimes without its name, so what any of them says counts.
+ */
+export function readProduct(blocks: JsonLdBlock[], visible: VisiblePrice[] = []): ProductObservation | null {
+  const nodes = findProductNodes(blocks);
+  // A variant is part of its product, not one more product or a second description of it, whichever of the two points at the other.
+  const ids = new Set(nodes.map((node) => node["@id"]).filter(Boolean));
+  const listed = new Set<unknown>(nodes.flatMap((node) => listOf(node["hasVariant"]).filter(isObject).flatMap((v) => (v["@id"] ? [v, v["@id"]] : [v]))));
+  const products = nodes.filter((node) => !listed.has(node) && !listed.has(node["@id"]) && !ids.has(groupIdOf(node)));
+  const nameKey = (node: JsonObject) => collapse(decodeEntities(nameOf(node["name"]) ?? "")).toLowerCase();
+  const first = products.find(nameKey) ?? products[0] ?? nodes[0];
+  if (!first) return null;
+  const data = linkedData(blocks);
+  const name = nameKey(first);
+  const same = (node: JsonObject) => !nameKey(node) || nameKey(node) === name || (first["@id"] && node["@id"] === first["@id"]);
+  const again = products.filter((node) => node !== first && same(node));
+  // An amount the data gives for any product on the page, a second copy of this one too, can't show that the price we read is wrong.
+  for (const node of products.slice(0, 50)) {
+    const price = amountOf(evaluateProduct(node, data, visible).price);
+    for (const v of visible) if (v.amount.toFixed(2) === price) v.unsure = true;
+  }
+  const facts = ["name", "sku", "gtin", "brand", "price", "priceCurrency", "availability", "hasOffer", "hasShipping", "hasReturnPolicy"] as const;
+  const known = (p: ProductObservation) => facts.filter((fact) => p[fact]).length;
+  const [fullest, ...others] = [first, ...again.slice(0, 9)]
+    .map((node) => evaluateProduct(node, data, visible))
+    .sort((a, b) => known(b) - known(a));
+  for (const other of others) {
+    // The top of a range belongs to the price it came with.
+    const lacks = (key: string) => !fullest![(key === "priceTo" ? "price" : key) as keyof ProductObservation];
+    Object.assign(fullest!, Object.fromEntries(Object.entries(other).filter(([key]) => lacks(key))));
+  }
+  return fullest!;
 }
 
 // ---- Visible prices ----------------------------------------------------------
@@ -360,13 +539,55 @@ const SYMBOL_CURRENCY: Record<string, string | null> = {
   "₩": "KRW",
 };
 const CODES = "USD|HKD|TWD|NTD|EUR|GBP|JPY|CNY|RMB|KRW|SGD|AUD|CAD|MYR";
-const AMOUNT = "(\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d+(?:\\.\\d{1,2})?)";
-// Bounded digits: this pattern can start at every digit, so unbounded runs would go quadratic.
-const AMOUNT_BOUNDED = "(\\d{1,3}(?:,\\d{3}){1,6}(?:\\.\\d{1,2})?|\\d{1,15}(?:\\.\\d{1,2})?)";
+// 1,299.00 and 1.299,00 and 1 299,00 and 1'299.00 and 19,99
+const AMOUNT = "(\\d{1,3}(?: \\d{3})+[.,]\\d{2}|[1-9]\\d{0,2}(?:[.,'’]\\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)(?!\\d)";
+// In front of its currency, 1 299 is one amount as well. Bounded digits: this one is tried at every number, so unbounded runs go quadratic.
+const AMOUNT_BEFORE = "(?<!\\d)([1-9]\\d{0,2}(?: \\d{3}){1,6}(?:[.,]\\d{1,2})?|[1-9]\\d{0,2}(?:[.,'’]\\d{3}){1,6}(?:[.,]\\d{1,2})?|\\d{1,15}(?:[.,]\\d{1,2})?)";
+/** One or two digits after the last separator are cents. Every other separator only groups thousands. */
+const readAmount = (text: string) => {
+  const [, whole, cents] = /^(.*?)(?:[.,](\d{1,2}))?$/s.exec(text)!;
+  return Number(`${whole!.replace(/\D/g, "")}.${cents ?? 0}`);
+};
+/** An amount written in data or a feed, as digits with a dot. Those formats ask for the dot, so there "1.299" isn't 1299. */
+export const plainAmount = (text: string): string => (/^[\d,]+\.\d+$/.test(text) ? text.replace(/,/g, "") : String(readAmount(text)));
 
-function normCode(code: string): string {
-  return code === "NTD" ? "TWD" : code === "RMB" ? "CNY" : code;
+/** Shops also write these for their currency. Programs know the ISO 4217 code. */
+const NOT_ISO: Record<string, string> = { NTD: "TWD", RMB: "CNY", YEN: "JPY" };
+export const isoCode = (code: string): string => NOT_ISO[code.toUpperCase()] ?? code.toUpperCase();
+
+/**
+ * A space may group thousands or part two numbers: "€ 1 299" and "42 299 EUR" can each be read two ways. So can small
+ * raised cents, which arrive here as "$19 99", "$19 . 99" or "19 €99". Digits that still touch the amount, as in
+ * "1,29,900", belong to a way of writing we don't read.
+ */
+const mayGoOn = (amount: string, before: string, after: string) =>
+  amount.includes(" ") ||
+  /^['’.,]\d/.test(after) ||
+  (/^\d{1,3}$/.test(amount) && /^ \d{3}(?!\d)/.test(after)) ||
+  (!/[.,]\d\d?$/.test(amount) && /^ ?[.,]? ?\d\d(?!\d)/.test(after)) ||
+  (/^\d\d$/.test(amount) && /\d ?$/.test(before));
+const mayStartEarlier = (amount: string, before: string) =>
+  amount.includes(" ") || /\d['’.,]$/.test(before) || (/^\d\d$/.test(amount) && /\d ?[.,]? $/.test(before));
+interface PricePattern {
+  re: RegExp;
+  cur: (m: RegExpExecArray) => string | null;
+  amt: (m: RegExpExecArray) => string;
+  /** Whether the amount can be read another way, given the text right before and after the price. */
+  unsure: (amount: string, before: string, after: string) => boolean;
 }
+const PRICE_RES: PricePattern[] = [
+  {
+    re: new RegExp(`(US\\$|HK\\$|NT\\$|C\\$|A\\$|S\\$|\\$|€|£|¥|￥|₩)\\s?${AMOUNT}`, "g"),
+    cur: (m) => SYMBOL_CURRENCY[m[1]!] ?? null,
+    amt: (m) => m[2]!,
+    unsure: mayGoOn,
+  },
+  { re: new RegExp(`\\b(${CODES})\\s?${AMOUNT}`, "g"), cur: (m) => isoCode(m[1]!), amt: (m) => m[2]!, unsure: mayGoOn },
+  { re: new RegExp(`${AMOUNT_BEFORE}\\s?(${CODES})\\b`, "g"), cur: (m) => isoCode(m[2]!), amt: (m) => m[1]!, unsure: mayStartEarlier },
+  // 19,99 € and 1 299 €. A sign that touches the next number belongs to that one. In "19,99 € 24,99 €" the first pattern
+  // pairs the signs wrongly, and "free from 50 €" reads like a price in languages we don't filter, so these only ever help.
+  { re: new RegExp(`${AMOUNT_BEFORE}\\s?(€|\\$)(?!\\d)`, "g"), cur: (m) => SYMBOL_CURRENCY[m[2]!] ?? null, amt: (m) => m[1]!, unsure: () => true },
+];
 
 const PRODUCT_PRICE_BEFORE_RE =
   /(?:(?:售價|特價|價格|原價|定價|優惠價|會員價|促銷價|網路價|活動價|單價|現價)|\b(?:(?:sale|regular|list|our|your|unit|retail)\s+)?price|\b(?:was|msrp|rrp))\s*[:：]?\s*$/i;
@@ -391,10 +612,13 @@ const THRESHOLD_PLUS_BEFORE_RE = /\b(?:free\s+(?:shipping|delivery)|orders?|spen
 const PROMO_PAIR_BEFORE_RE = /(?:^|[\s·|•—–.,;:!?(\[])(?:get|earn|claim|apply|use|receive|redeem|extra|bonus|instant|with(?:\s+a)?)\s*$/i;
 const PROMO_PLUS_BEFORE_RE = /(?:(?:^|[\s·|•—–\-.,;:!?(\[])(?:plus|PLUS)|(?:^|[·|•—–\-.,;:!?(\[]\s*)Plus)\s*$/;
 const PROMO_PAIR_AFTER_RE = /^\s*(?:discount|cash\s*back|voucher|coupon)\b/i;
+/** "Discount $5" is a discount, "Price after discount $19.99" is a price. */
+const DISCOUNT_OR_PRICE_BEFORE_RE = /(?:\bdiscount|折扣)\s*$/i;
 const TRAILING_CURRENCY_SYMBOL_RE = /(?:US\$|HK\$|NT\$|C\$|A\$|S\$|\$|€|£|¥|￥|₩)\s*$/;
 const LEADING_CURRENCY_CODE_RE = new RegExp(`^\\s*(?:${CODES})\\b`);
 
-const truncatedVisiblePrices = new WeakSet<readonly VisiblePrice[]>();
+/** The text a page's prices were read from, where it surely talks about a discount or free shipping, and whether it holds too many prices to read them all. */
+const readFrom = new WeakMap<readonly VisiblePrice[], { text: string; promos: Array<[start: number, end: number]>; truncated: boolean }>();
 
 function isNonProductPriceContext(text: string, start: number, end: number): boolean {
   const before = text.slice(Math.max(0, start - 44), start).replace(TRAILING_CURRENCY_SYMBOL_RE, "");
@@ -411,16 +635,13 @@ function isNonProductPriceContext(text: string, start: number, end: number): boo
 }
 
 export function extractVisiblePrices(text: string, max = 40): VisiblePrice[] {
-  const patterns: Array<{ re: RegExp; cur: (m: RegExpExecArray) => string | null; amt: number }> = [
-    { re: new RegExp(`(US\\$|HK\\$|NT\\$|C\\$|A\\$|S\\$|\\$|€|£|¥|￥|₩)\\s?${AMOUNT}`, "g"), cur: (m) => SYMBOL_CURRENCY[m[1]!] ?? null, amt: 2 },
-    { re: new RegExp(`\\b(${CODES})\\s?${AMOUNT}`, "g"), cur: (m) => normCode(m[1]!), amt: 2 },
-    { re: new RegExp(`${AMOUNT_BOUNDED}\\s?(${CODES})\\b`, "g"), cur: (m) => normCode(m[2]!), amt: 1 },
-  ];
   const cap = Math.max(0, max);
   const maxScan = cap * 10;
   const seen = new Map<string, VisiblePrice>();
+  const promos: Array<[number, number]> = [];
   let truncated = false;
-  for (const { re, cur, amt } of patterns) {
+  for (const { re, cur, amt, unsure } of PRICE_RES) {
+    re.lastIndex = 0;
     let m: RegExpExecArray | null;
     let scanned = 0;
     while ((m = re.exec(text)) !== null) {
@@ -429,37 +650,67 @@ export function extractVisiblePrices(text: string, max = 40): VisiblePrice[] {
         break;
       }
       scanned++;
-      const amount = Number(m[amt]!.replace(/,/g, ""));
+      const amount = readAmount(amt(m));
       if (!Number.isFinite(amount) || amount <= 0) continue;
-      if (isNonProductPriceContext(text, m.index, m.index + m[0].length)) continue;
+      const end = m.index + m[0].length;
+      if (isNonProductPriceContext(text, m.index, end)) {
+        if (!DISCOUNT_OR_PRICE_BEFORE_RE.test(text.slice(Math.max(0, m.index - 12), m.index))) promos.push([m.index, end]);
+        continue;
+      }
       const currency = cur(m);
       const key = `${amount.toFixed(2)}|${currency ?? ""}`;
-      if (!seen.has(key)) {
+      const doubt = unsure(amt(m), text.slice(Math.max(0, m.index - 4), m.index), text.slice(end, end + 6));
+      const before = seen.get(key);
+      if (before) {
+        if (!doubt) delete before.unsure;
+      } else {
         if (seen.size >= cap) {
           truncated = true;
           break;
         }
-        seen.set(key, { raw: m[0].trim(), amount, currency });
+        seen.set(key, { raw: m[0].trim(), amount, currency, ...(doubt ? { unsure: true } : {}) });
       }
     }
   }
   const result = [...seen.values()];
-  if (truncated) truncatedVisiblePrices.add(result);
+  readFrom.set(result, { text, promos, truncated });
   return result;
 }
 
 /**
- * aligned: the only visible amount equals the JSON-LD price.
- * mismatch: no visible amount equals it.
- * unknown: no data, truncated scan, or several visible amounts so we cannot tell which is the product.
+ * Whether the price's own digits are in the text: "199 kr", "49,- €" and "₹1,29,900" show the right price in ways of
+ * writing we don't read. Digits of a longer number, of a percentage or of a discount aren't the price.
  */
-export function comparePrice(jsonldPrice: string | null, visible: VisiblePrice[], truncated?: boolean): PriceAlignment {
-  const target = jsonldPrice == null ? NaN : Number(jsonldPrice.replace(/,/g, ""));
-  const isTruncated = truncated ?? truncatedVisiblePrices.has(visible);
-  if (!Number.isFinite(target) || visible.length === 0 || isTruncated) return "unknown";
-  const amounts = new Set(visible.map((v) => v.amount.toFixed(2)));
-  if (!amounts.has(target.toFixed(2))) return "mismatch";
-  return amounts.size === 1 ? "aligned" : "unknown";
+function isWritten(price: string, visible: readonly VisiblePrice[]): boolean {
+  const { text, promos } = readFrom.get(visible)!;
+  const [whole = "", cents = ""] = price.split(".");
+  const grouped = whole.replace(/\d(?=\d{3})/g, "$&[.,'’ ]{0,3}");
+  const rest = cents.replace(/0+$/, "");
+  const written = new RegExp(`(?<!\\d[.,'’]?)${grouped}${rest ? `\\D{1,4}${rest}0*` : "(?:\\D{1,4}0+)?"}(?![.,'’]?\\d|\\s?%)`, "g");
+  for (const { index } of text.matchAll(written)) if (!promos.some(([start, end]) => index >= start && index < end)) return true;
+  return false;
+}
+
+/**
+ * aligned: the only amount the page shows is the JSON-LD price, or the two ends of its price range.
+ * mismatch: that price isn't on the page in any way of writing, no amount lies inside its range, and none of the
+ * amounts can be read another way. One that can is enough for unknown, and every "19,99 €" is one: a shop must never
+ * hear that its right price is wrong.
+ * unknown: no data, a price of 0, truncated scan, amounts without the text they were read from, or several visible
+ * amounts so we cannot tell which is the product.
+ */
+export function comparePrice(jsonldPrice: string | null, visible: VisiblePrice[], jsonldPriceTo?: string): PriceAlignment {
+  const [low, high] = [amountOf(jsonldPrice), amountOf(jsonldPriceTo ?? null)];
+  const price = Number(low);
+  if (!Number.isFinite(price) || price <= 0 || visible.length === 0 || readFrom.get(visible)?.truncated !== false) return "unknown";
+  const amounts = visible.map((v) => v.amount.toFixed(2));
+  if (amounts.includes(low)) return amounts.every((amount) => amount === low || amount === high) ? "aligned" : "unknown";
+  // A dinar has three decimals, which `low` rounds off. Next to "€ 1.299" the same digits are a wrong price: that one is 1299.
+  const exact = plainAmount(jsonldPrice!).slice(0, 24);
+  const roundedOff = Number(exact) !== price && !amounts.includes(amountOf(exact.replace(".", "")));
+  const mayBeRight =
+    visible.some((v) => v.unsure || (v.amount > price && v.amount <= Number(high))) || isWritten(low, visible) || (roundedOff && isWritten(exact, visible));
+  return mayBeRight ? "unknown" : "mismatch";
 }
 
 // ---- Platform and links ------------------------------------------------------

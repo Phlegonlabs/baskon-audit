@@ -205,7 +205,7 @@ A live URL report cannot judge feed consistency unless the library caller passes
 
 - name: Audit store
   run: >
-    bunx @baskon/audit@0.1.5 check "${{ vars.STORE_URL }}"
+    bunx @baskon/audit@0.2.0 check "${{ vars.STORE_URL }}"
     --format table
     --sarif-out baskon-audit.sarif
     --markdown-out baskon-audit.md
@@ -221,7 +221,7 @@ A live URL report cannot judge feed consistency unless the library caller passes
 **Claude Code:**
 
 ```sh
-claude mcp add baskon-audit -- bunx @baskon/audit@0.1.5 mcp
+claude mcp add baskon-audit -- bunx @baskon/audit@0.2.0 mcp
 ```
 
 **Cursor / `.mcp.json`** (pin the package version so agent runs stay deterministic):
@@ -231,7 +231,7 @@ claude mcp add baskon-audit -- bunx @baskon/audit@0.1.5 mcp
   "mcpServers": {
     "baskon-audit": {
       "command": "bunx",
-      "args": ["@baskon/audit@0.1.5", "mcp"]
+      "args": ["@baskon/audit@0.2.0", "mcp"]
     }
   }
 }
@@ -296,7 +296,14 @@ If your TypeScript setup rejects JSON imports from the registry, enable `resolve
 
 ## Copy-Ready Patches
 
-Reports include copy-ready `Product` JSON-LD, `robots.txt`, and `llms.txt` patches. Only values actually observed on the store are populated; everything else stays an explicit `<...>` placeholder. The toolkit never fabricates prices, stock, policies, or identifiers.
+Reports include copy-ready JSON-LD, `robots.txt`, and `llms.txt` patches. Only observed values are filled in. Everything else is a `<...>` placeholder to replace with real values. The toolkit never makes up prices, stock, policies, or identifiers.
+
+- The JSON-LD states your shipping and returns once for the whole store, the way Google documents it for [shipping](https://developers.google.com/search/docs/appearance/structured-data/shipping-policy) and [returns](https://developers.google.com/search/docs/appearance/structured-data/return-policy). It holds no product data, so one paste is right for every product. Terms your pages already state are left out.
+- On Shopify, when the product pages lack product data, Shopify's own [`structured_data`](https://shopify.dev/docs/api/liquid/filters/structured_data) filter comes first. It prints each product's own name, price, currency, and stock.
+- On other platforms, `patches.where.jsonld` says how to get missing product data back on the page.
+- A placeholder that was never filled in does not count as an answer.
+- After a feed audit, `patches.jsonld` is still the code for your pages. Fill a gap in the feed in the feed itself.
+- On Shopify, the `robots.txt` patch is a complete `robots.txt.liquid` that keeps Shopify's own groups. Each agent named below them gets a group of its own, and a crawler follows its own group instead of the general one.
 
 ---
 

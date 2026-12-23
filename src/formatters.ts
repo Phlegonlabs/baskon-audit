@@ -3,7 +3,7 @@
 // keeps them from being read as markup, links or mentions.
 
 import { clean } from "./packs/context.ts";
-import { getRule } from "./registry.ts";
+import { fixFor, getRule } from "./registry.ts";
 import type { AuditFinding, AuditReport, FindingStatus, Severity } from "./types.ts";
 
 export type ReportFormat = "table" | "json" | "markdown" | "sarif";
@@ -48,6 +48,12 @@ function fenced(lang: string, body: string): string {
   return `${fence}${lang}\n${body}\n${fence}`;
 }
 
+/** Our own instructions. GitHub hides a tag such as </body> unless it is code, and joins lines that have no blank line between them. */
+const instructions = (s: string) => s.replace(/<\/?[a-z][^>]*>|<\.\.\.>|\{\{.*?\}\}/gi, "`$&`").replaceAll("\n", "\n\n");
+
+/** The gaps the JSON-LD block answers on a page. A wrong price or a missing barcode is put right on the product itself, and a gap in a feed is filled in the feed. */
+const JSONLD_FIXES = new Set(["commerce.product_jsonld", "commerce.offer_fields", "commerce.shipping_details", "commerce.return_policy"]);
+
 export function formatMarkdown(report: AuditReport): string {
   const problems = report.findings.filter((f) => PROBLEM.has(f.status)).sort(bySeverity);
   const unknown = report.findings.filter((f) => f.status === "unknown");
@@ -85,13 +91,13 @@ export function formatMarkdown(report: AuditReport): string {
   const gapIn = (test: (id: string) => boolean) => report.findings.some((f) => f.status === "gap" && test(f.id));
   const patches: Array<[boolean, string, string, string, string]> = [
     [gapIn((id) => id === "geo.robots_ai_bots"), "robots.txt", "text", report.patches.robotsTxt, report.patches.where.robotsTxt],
-    [gapIn((id) => id.startsWith("commerce.")), "Product JSON-LD", "html", report.patches.jsonld, report.patches.where.jsonld],
+    [report.mode !== "feed" && gapIn((id) => JSONLD_FIXES.has(id)), "JSON-LD to paste", "html", report.patches.jsonld, report.patches.where.jsonld],
     [gapIn((id) => id === "geo.llms_txt"), "llms.txt", "markdown", report.patches.llmsTxt, report.patches.where.llmsTxt],
   ];
   const needed = patches.filter(([wanted]) => wanted);
   if (needed.length) {
     out.push("## Patches", "", "Replace every `<...>` placeholder with real values before publishing.", "");
-    for (const [, name, lang, body, where] of needed) out.push(`### ${name}`, "", where, "", fenced(lang, body), "");
+    for (const [, name, lang, body, where] of needed) out.push(`### ${name}`, "", instructions(where), "", fenced(lang, body), "");
   }
   if (report.requests.length) {
     out.push("## Requests made", "", ...report.requests.map((r) => `- GET ${code(r.url)} → ${r.httpStatus ?? r.note ?? "no response"}`), "");
@@ -146,7 +152,7 @@ export function formatSarif(report: AuditReport): string {
               name: r.id.replace(/(?:^|[._])([a-z])/g, (_, c: string) => c.toUpperCase()),
               shortDescription: { text: r.title },
               fullDescription: { text: r.description },
-              help: { text: r.fix },
+              help: { text: fixFor(r, report.mode) },
               defaultConfiguration: { level: SARIF_LEVEL[r.severity] },
               properties: { tags: [r.pack] },
             })),

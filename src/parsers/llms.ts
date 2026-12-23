@@ -94,11 +94,10 @@ export function parseLlmsTxt(markdown: string): ParsedLlms {
   };
 }
 
-/** Structural problems that make the file hard to use. Empty means well formed. */
+/** Structural problems that make the file hard to use. Empty means well formed. A summary is only recommended: llmstxt.org requires the title. */
 export function llmsProblems(p: ParsedLlms): string[] {
   const out: string[] = [];
   if (!p.title) out.push("missing H1 title");
-  if (!p.summary) out.push("missing > summary");
   if (!p.sections.length) out.push("no H2 sections");
   if (!p.links.length) out.push("no Markdown links");
   if (p.insecureLinks.length) out.push(`${p.insecureLinks.length} link(s) are not absolute https:// URLs`);

@@ -201,7 +201,7 @@ console.log(formatMarkdown(report));
 - **嚴格唯讀**：絕不存取購物車、結帳、訂單、會員或金流路徑，不送 POST，不呼叫 MCP `tools/call` 或 UCP 交易操作。
 - **SSRF 防護**：僅允許公開網域的 `http(s)` 與 `80`/`443`/`8080`/`8443` 埠；拒絕 IP 字面值、私有網段與非公開 DNS 解析，每一跳轉址皆重新驗證並在 Bun 上鎖定已驗證 IP。
 
-修補程式碼（`Product` JSON-LD、`robots.txt`、`llms.txt`）僅填入實際觀測到的數值，其餘保留 `<...>` 佔位符，絕不捏造價格、庫存或政策。
+修補程式碼（JSON-LD、`robots.txt`、`llms.txt`）僅填入實際觀測到的數值，其餘保留 `<...>` 佔位符，絕不捏造價格、庫存或政策。
 
 ---
 

@@ -4,7 +4,7 @@ import { schemaTypes } from "../parsers/html.ts";
 import { llmsProblems, parseLlmsTxt } from "../parsers/llms.ts";
 import { evaluateAiBots } from "../parsers/robots.ts";
 import type { AuditFinding } from "../types.ts";
-import { type AuditContext, finding, looksLikeHtml, pageLabel, unavailable } from "./context.ts";
+import { type AuditContext, finding, isPageNotMarkdown, pageLabel, unavailable } from "./context.ts";
 
 const ENTITY_TYPES = new Set([
   "Organization", "OnlineStore", "Store", "LocalBusiness", "Corporation", "FAQPage", "HowTo", "TechArticle", "BreadcrumbList",
@@ -43,10 +43,11 @@ function llmsTxt(ctx: AuditContext): AuditFinding {
   const r = ctx.resources.llms!;
   const base = { field, url: r.url, httpStatus: r.httpStatus };
   if (r.state === "missing") return finding(ctx, id, "gap", { ...base, observed: `No llms.txt (HTTP ${r.httpStatus})` });
-  if (looksLikeHtml(r)) return finding(ctx, id, "gap", { ...base, observed: "An HTML page was served instead of a text file" });
+  if (isPageNotMarkdown(r)) return finding(ctx, id, "gap", { ...base, observed: "An HTML page was served instead of a text file" });
   const parsed = parseLlmsTxt(r.body);
   const problems = llmsProblems(parsed);
   const coverage = [
+    ["summary", parsed.summary !== null],
     ["sitemap", parsed.coversSitemap],
     ["shipping", parsed.coversShipping],
     ["returns", parsed.coversReturns],
@@ -59,7 +60,7 @@ function llmsTxt(ctx: AuditContext): AuditFinding {
     observed:
       (problems.length ? problems.join("; ") : `${parsed.sections.length} section(s), ${parsed.links.length} link(s)`) +
       (absent.length ? `; not mentioned (recommended): ${absent.join(", ")}` : "") +
-      (full ? `; llms-full.txt ${full.state === "ok" && !looksLikeHtml(full) ? "present" : "not found"}` : ""),
+      (full ? `; llms-full.txt ${full.state === "ok" && !isPageNotMarkdown(full) ? "present" : "not found"}` : ""),
     samples: [...parsed.insecureLinks.map((l) => `line ${l.line}: ${l.url}`), ...parsed.duplicateUrls.map((u) => `duplicate: ${u}`)],
   });
 }
@@ -70,7 +71,7 @@ function agentsMd(ctx: AuditContext): AuditFinding {
   const stop = unavailable(ctx, id, "agents", field);
   if (stop) return stop;
   const r = ctx.resources.agents!;
-  const ok = r.state === "ok" && !looksLikeHtml(r) && r.body.trim().length > 0;
+  const ok = r.state === "ok" && !isPageNotMarkdown(r) && r.body.trim().length > 0;
   return finding(ctx, id, ok ? "pass" : "gap", {
     field,
     url: r.url,

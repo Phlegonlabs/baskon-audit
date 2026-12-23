@@ -1,7 +1,17 @@
 // Ecommerce product data pack: JSON-LD on product pages, or rows of a feed.
 
 import { type FeedRow, splitPrice } from "../parsers/feed.ts";
-import { comparePrice, evaluateProduct, extractVisiblePrices, findProductNodes, type ProductObservation } from "../parsers/html.ts";
+import {
+  comparePrice,
+  extractVisiblePrices,
+  findStorePolicies,
+  findUnfilledTerms,
+  type ProductObservation,
+  priceText,
+  readProduct,
+  type StorePolicies,
+  type VisiblePrice,
+} from "../parsers/html.ts";
 import type { AuditFinding, FindingStatus } from "../types.ts";
 import { type AuditContext, finding, pageLabel, type PageData, unavailable } from "./context.ts";
 
@@ -9,21 +19,27 @@ const DEPENDENT = [
   ["commerce.offer_fields", "offers"],
   ["commerce.identifiers", "gtin, mpn, brand"],
   ["commerce.price_alignment", "offers.price"],
-  ["commerce.shipping_details", "offers.shippingDetails"],
-  ["commerce.return_policy", "offers.hasMerchantReturnPolicy"],
+] as const;
+
+/** Terms a store may state on each offer, or once for everything it sells. */
+const TERMS = [
+  { id: "commerce.shipping_details", kind: "shipping", offerField: "offers.shippingDetails", storeField: "Organization.hasShippingService", problem: "no shipping cost" },
+  { id: "commerce.return_policy", kind: "returns", offerField: "offers.hasMerchantReturnPolicy", storeField: "Organization.hasMerchantReturnPolicy", problem: "no return terms" },
 ] as const;
 
 interface Sample {
   page: PageData;
   product: ProductObservation | null;
+  visible: VisiblePrice[];
+  policies: StorePolicies;
 }
 
 function productSamples(ctx: AuditContext): Sample[] {
   return ctx.pages
     .filter((p) => p.productExpected)
     .map((page) => {
-      const node = findProductNodes(page.doc.jsonLd)[0];
-      return { page, product: node ? evaluateProduct(node) : null };
+      const visible = extractVisiblePrices(page.doc.visibleText);
+      return { page, visible, product: readProduct(page.doc.jsonLd, visible), policies: findStorePolicies(page.doc.jsonLd) };
     });
 }
 
@@ -63,6 +79,50 @@ function check(ctx: AuditContext, id: string, field: string, samples: Sample[], 
   });
 }
 
+/**
+ * Shipping and returns count when a page that isn't about one product states them for the whole store, or when every
+ * product page read does: on its offers or for the whole store. `otherwise` answers when none of them says anything.
+ */
+function terms(ctx: AuditContext, samples: Sample[], otherwise: (id: string, field: string) => AuditFinding): AuditFinding[] {
+  const others = ctx.pages.filter((p) => !p.productExpected).map((page) => ({ page, policies: findStorePolicies(page.doc.jsonLd) }));
+  return TERMS.map(({ id, kind, offerField, storeField, problem }) => {
+    const store = others.find((o) => o.policies[kind]);
+    if (store) {
+      return finding(ctx, id, "pass", {
+        field: storeField,
+        url: store.page.url,
+        httpStatus: store.page.httpStatus,
+        observed: `Stated once for the whole store on ${pageLabel(store.page)}`,
+      });
+    }
+    if (!samples.some((s) => s.product || s.policies[kind])) return otherwise(id, offerField);
+    const rows = samples.map((s) => {
+      const stated = s.policies[kind] || (kind === "shipping" ? s.product?.hasShipping : s.product?.hasReturnPolicy);
+      const blank = !stated && findUnfilledTerms(s.page.doc.jsonLd)[kind];
+      return { ...s, problem: stated ? null : `${problem} on the offer or for the whole store${blank ? "; the code there still has a <...> blank to fill in. Replace the < > too, or take that code out before you paste again" : ""}` };
+    });
+    const bad = rows.filter((r) => r.problem);
+    const first = bad[0] ?? rows[0]!;
+    const storeWide = rows.every((r) => r.policies[kind]);
+    return finding(ctx, id, bad.length ? "gap" : "pass", {
+      field: storeWide ? storeField : offerField,
+      url: first.page.url,
+      httpStatus: first.page.httpStatus,
+      observed: bad.length
+        ? `${bad.length} of ${rows.length} product page(s): ${first.problem}`
+        : storeWide ? `Stated for the whole store on ${rows.length} product page(s)` : `Present on ${rows.length} product page(s)`,
+      samples: rows.map((r) => `${pageLabel(r.page)}: ${r.problem ?? "ok"}`),
+    });
+  });
+}
+
+/** Whether the product data on the pages read can stay as it is, or needs the product fix. Barcode and brand are filled in on the product, not in code. */
+export function productDataOf(ctx: AuditContext): "complete" | "incomplete" | undefined {
+  const samples = productSamples(ctx);
+  if (!samples.length) return undefined;
+  return samples.every(({ product: p }) => p?.name && p.hasOffer && !offerProblem(p)) ? "complete" : "incomplete";
+}
+
 function offerProblem(p: ProductObservation): string | null {
   const missing = [
     !p.price && "price",
@@ -82,16 +142,13 @@ function priceAlignment(ctx: AuditContext, samples: Sample[]): AuditFinding {
   const field = "offers.price vs visible price";
   const rows = samples
     .filter((s) => s.product)
-    .map((s) => {
-      const visible = extractVisiblePrices(s.page.doc.visibleText);
-      return { ...s, visible, alignment: comparePrice(s.product!.price, visible) };
-    });
+    .map((s) => ({ ...s, alignment: comparePrice(s.product!.price, s.visible, s.product!.priceTo) }));
   const row = rows.find((r) => r.alignment === "mismatch") ?? rows.find((r) => r.alignment === "unknown") ?? rows[0]!;
   const status: FindingStatus = row.alignment === "aligned" ? "pass" : row.alignment === "mismatch" ? "gap" : "unknown";
   return finding(ctx, id, status, {
     field,
     url: row.page.url,
-    observed: `JSON-LD price ${row.product!.price ?? "(none)"}; visible: ${row.visible.slice(0, 6).map((v) => v.raw).join(", ") || "(none)"}`,
+    observed: `JSON-LD price ${priceText(row.product!) ?? "(none)"}; visible: ${row.visible.slice(0, 6).map((v) => v.raw).join(", ") || "(none)"}`,
   });
 }
 
@@ -241,6 +298,7 @@ export function commercePack(ctx: AuditContext): AuditFinding[] {
     return [
       noProductPage(ctx, jsonldId, jsonldField),
       ...DEPENDENT.map(([id, field]) => noProductPage(ctx, id, field)),
+      ...terms(ctx, samples, (id, field) => noProductPage(ctx, id, field)),
       feedConsistency(ctx, samples),
     ];
   }
@@ -258,12 +316,9 @@ export function commercePack(ctx: AuditContext): AuditFinding[] {
     samples: samples.map((s) => `${pageLabel(s.page)}: ${s.product ? (s.product.name ?? "(no name)") : "no Product node"}`),
   });
 
+  const nothingToRead = (id: string, field: string) => finding(ctx, id, "unknown", { field, observed: "No Product JSON-LD to read" });
   if (!samples.some((s) => s.product)) {
-    return [
-      jsonld,
-      ...DEPENDENT.map(([id, field]) => finding(ctx, id, "unknown", { field, observed: "No Product JSON-LD to read" })),
-      feedConsistency(ctx, samples),
-    ];
+    return [jsonld, ...DEPENDENT.map(([id, field]) => nothingToRead(id, field)), ...terms(ctx, samples, nothingToRead), feedConsistency(ctx, samples)];
   }
 
   return [
@@ -271,8 +326,7 @@ export function commercePack(ctx: AuditContext): AuditFinding[] {
     check(ctx, "commerce.offer_fields", "offers", samples, offerProblem),
     check(ctx, "commerce.identifiers", "gtin, mpn, brand", samples, identifierProblem),
     priceAlignment(ctx, samples),
-    check(ctx, "commerce.shipping_details", "offers.shippingDetails", samples, (p) => (p.hasShipping ? null : "no shippingDetails")),
-    check(ctx, "commerce.return_policy", "offers.hasMerchantReturnPolicy", samples, (p) => (p.hasReturnPolicy ? null : "no return policy")),
+    ...terms(ctx, samples, nothingToRead),
     feedConsistency(ctx, samples),
   ];
 }

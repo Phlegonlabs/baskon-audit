@@ -4,7 +4,7 @@
 import type { FeedParseResult } from "../parsers/feed.ts";
 import type { HtmlDocument } from "../parsers/html.ts";
 import type { ParsedRobots } from "../parsers/robots.ts";
-import { getPlatform, getRule } from "../registry.ts";
+import { fixFor, getPlatform, getRule } from "../registry.ts";
 import type { AuditFinding, AuditMode, FindingStatus, FixOwner, Platform } from "../types.ts";
 
 /** `missing` is an ordinary 4xx; `blocked` is a firewall, rate limit or robots.txt stop. */
@@ -85,7 +85,7 @@ export function finding(ctx: AuditContext, ruleId: string, status: FindingStatus
     status,
     severity: rule.severity,
     owner,
-    detail: DETAIL[status] ?? (status === "gap" ? rule.fix : rule.description),
+    detail: DETAIL[status] ?? (status === "gap" ? fixFor(rule, ctx.mode) : rule.description),
     evidence: {
       observed: clean(evidence.observed, 600),
       url: evidence.url ? clean(evidence.url, 500) : null,
@@ -117,6 +117,9 @@ export function looksLikeHtml(r: Resource): boolean {
   if (/text\/html/i.test(r.headers?.get("content-type") ?? "")) return true;
   return /^\s*<(?:!doctype\s+html|html|head|body)\b/i.test(r.body.slice(0, 500));
 }
+
+/** A web page where a Markdown file belongs. BigCommerce can only publish Markdown as text/html, so its title decides. */
+export const isPageNotMarkdown = (r: Resource): boolean => looksLikeHtml(r) && !/^\s*#\s/.test(r.body);
 
 /** "/products/x" style label for evidence rows. */
 export function pageLabel(page: PageData): string {
