@@ -1,0 +1,7 @@
+schema: keel-identities/1
+product_id: prod_baskon_audit
+isolation_mode: product_owned
+namespace: baskon-audit
+product_slug: baskon-audit
+# Canonical npm package @baskon/audit is registered on sibling product prod_baskon so fleet identity scans remain collision-free.
+entries: []

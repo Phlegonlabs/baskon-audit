@@ -1,0 +1,68 @@
+{
+  "schema": "keel-stack/1",
+  "commands": {
+    "build": {
+      "cmd": [
+        "bun",
+        "run",
+        "typecheck"
+      ],
+      "timeout_seconds": 120
+    },
+    "test": {
+      "cmd": [
+        "bun",
+        "test",
+        "tests"
+      ],
+      "timeout_seconds": 120
+    },
+    "cli_smoke": [
+      {
+        "cmd": [
+          "bun",
+          "run",
+          "src/cli.ts",
+          "--version"
+        ],
+        "timeout_seconds": 30
+      },
+      {
+        "cmd": [
+          "bun",
+          "run",
+          "src/cli.ts",
+          "rules",
+          "--format",
+          "json"
+        ],
+        "timeout_seconds": 30
+      }
+    ]
+  },
+  "data_stores": [],
+  "security_posture": {
+    "auth_model": "public_readonly"
+  },
+  "surfaces": {
+    "cli": {
+      "kind": "cli",
+      "root": "src",
+      "shared_roots": [
+        "registry"
+      ],
+      "clean_build": {
+        "cmd": [
+          "bun",
+          "build",
+          "src/index.ts",
+          "src/cli.ts",
+          "src/mcp.ts",
+          "--target=bun",
+          "--outdir=.clean-build"
+        ],
+        "timeout_seconds": 60
+      }
+    }
+  }
+}

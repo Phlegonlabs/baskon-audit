@@ -1,0 +1,48 @@
+{
+  "schema": "keel-engine/1",
+  "engine": "v7",
+  "engine_min_version": "7.1.0-rc.10",
+  "product_id": "prod_baskon_audit",
+  "scale": "product",
+  "surfaces": [
+    {
+      "kind": "cli",
+      "root": "src",
+      "id": "cli"
+    }
+  ],
+  "modules": [],
+  "capabilities": [],
+  "expires_at": null,
+  "risk_overrides": {
+    "handles_payments": false,
+    "handles_pii": false,
+    "ai_external_tools": false,
+    "eu_consumers": false,
+    "irreversible_actions": false
+  },
+  "landing_policy": {
+    "mode": "signed_grant",
+    "merge_strategy": "squash_or_ff",
+    "required_lenses": [
+      "code",
+      "security"
+    ],
+    "owner_only_paths": [],
+    "review_independence": "distinct_executor",
+    "require_visual_parity": "never",
+    "allow_low_risk_stack_delta": true
+  },
+  "pqc": {
+    "mode": "hybrid_default",
+    "kem": "X25519+ML-KEM-768",
+    "sig": "Ed25519+ML-DSA-65",
+    "tls_group": "X25519MLKEM768"
+  },
+  "cryptography": {
+    "posture": "hybrid_pqc_default",
+    "kem": "X25519+ML-KEM-768",
+    "signature": "Ed25519+ML-DSA-65",
+    "symmetric_min_bits": 256
+  }
+}
