@@ -30,10 +30,77 @@
   "bin": {
     "baskon-audit": "src/cli.ts"
   },
+  "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts",
-    "./registry": "./src/registry.ts",
-    "./mcp": "./src/mcp.ts"
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./cli": {
+      "types": "./src/cli.ts",
+      "default": "./src/cli.ts"
+    },
+    "./compare": {
+      "types": "./src/compare.ts",
+      "default": "./src/compare.ts"
+    },
+    "./engine": {
+      "types": "./src/engine.ts",
+      "default": "./src/engine.ts"
+    },
+    "./formatters": {
+      "types": "./src/formatters.ts",
+      "default": "./src/formatters.ts"
+    },
+    "./mcp": {
+      "types": "./src/mcp.ts",
+      "default": "./src/mcp.ts"
+    },
+    "./patches": {
+      "types": "./src/patches.ts",
+      "default": "./src/patches.ts"
+    },
+    "./registry": {
+      "types": "./src/registry.ts",
+      "default": "./src/registry.ts"
+    },
+    "./types": {
+      "types": "./src/types.ts",
+      "default": "./src/types.ts"
+    },
+    "./packs/*.ts": {
+      "types": "./src/packs/*.ts",
+      "default": "./src/packs/*.ts"
+    },
+    "./packs/*": {
+      "types": "./src/packs/*.ts",
+      "default": "./src/packs/*.ts"
+    },
+    "./parsers/*.ts": {
+      "types": "./src/parsers/*.ts",
+      "default": "./src/parsers/*.ts"
+    },
+    "./parsers/*": {
+      "types": "./src/parsers/*.ts",
+      "default": "./src/parsers/*.ts"
+    },
+    "./src/*.ts": {
+      "types": "./src/*.ts",
+      "default": "./src/*.ts"
+    },
+    "./src/*": {
+      "types": "./src/*.ts",
+      "default": "./src/*.ts"
+    },
+    "./registry/*.json": {
+      "types": "./registry/*.json",
+      "default": "./registry/*.json"
+    },
+    "./registry/*": {
+      "types": "./registry/*.json",
+      "default": "./registry/*.json"
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "src",

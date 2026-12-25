@@ -1,7 +1,20 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
+import * as selfRoot from "@baskon/audit";
+import * as selfRegistry from "@baskon/audit/registry";
+import * as selfMcp from "@baskon/audit/mcp";
+import * as selfCompare from "@baskon/audit/compare";
+import * as selfPatches from "@baskon/audit/patches";
+import * as selfHtml from "@baskon/audit/parsers/html";
+import * as selfHtmlSrc from "@baskon/audit/src/parsers/html.ts";
+import * as selfSeo from "@baskon/audit/packs/seo";
+import selfAiBotsJson from "@baskon/audit/registry/ai-bots.json";
+import selfRulesJson from "@baskon/audit/registry/rules.json";
+import selfPlatformsJson from "@baskon/audit/registry/platforms.json";
+import selfProtocolsJson from "@baskon/audit/registry/agentic-protocols.json";
+import selfPkg from "@baskon/audit/package.json";
 import { runCli } from "../src/cli.ts";
 import {
   AI_BOTS,
@@ -1497,5 +1510,105 @@ describe("review-hardening security & boundary regressions", () => {
     } finally {
       await rm(tmp, { force: true });
     }
+  });
+});
+
+// ---- Package export contract & LF hygiene ------------------------------------------
+
+describe("package export contract and LF hygiene", () => {
+  const repoRoot = join(import.meta.dir, "..");
+
+  async function listFiles(dir: string): Promise<string[]> {
+    const entries = await readdir(dir, { withFileTypes: true });
+    const out: string[] = [];
+    for (const entry of entries) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        out.push(...(await listFiles(full)));
+      } else if (entry.isFile()) {
+        out.push(full);
+      }
+    }
+    return out;
+  }
+
+  test("package metadata and self-referenced subpath exports resolve cleanly", () => {
+    expect(pkg.name).toBe("@baskon/audit");
+    expect(pkg.types).toBe("./src/index.ts");
+    expect(selfPkg.name).toBe("@baskon/audit");
+    expect(selfRoot.VERSION).toBe(VERSION);
+    expect(selfRoot.auditHtml).toBe(auditHtml);
+    expect(selfRegistry.AI_BOTS).toBe(AI_BOTS);
+    expect(selfMcp.handleMcpRequest).toBe(handleMcpRequest);
+    expect(selfCompare.compareOffers).toBe(compareOffers);
+    expect(selfPatches.buildPatches).toBe(buildPatches);
+    expect(selfHtml.parseHtml).toBe(parseHtml);
+    expect(selfHtmlSrc.parseHtml).toBe(parseHtml);
+    expect(typeof selfSeo.seoPack).toBe("function");
+    expect(selfAiBotsJson.bots.length).toBe(AI_BOTS.length);
+    expect(selfRulesJson.rules.length).toBe(RULES.length);
+    expect(selfPlatformsJson.platforms.length).toBe(PLATFORMS.length);
+    expect(selfProtocolsJson.name).toBe(AGENTIC_PROTOCOLS.name);
+  });
+
+  test("every src/*.ts and registry/*.json file maps through package.json exports to an existing target", async () => {
+    const exportsMap = pkg.exports as Record<string, string | { types?: string; default?: string }>;
+    const resolveTarget = (subpath: string): string | null => {
+      const exact = exportsMap[subpath];
+      if (exact) {
+        return typeof exact === "string" ? exact : (exact.default ?? exact.types ?? null);
+      }
+      for (const [pattern, value] of Object.entries(exportsMap)) {
+        const star = pattern.indexOf("*");
+        if (star === -1) continue;
+        const prefix = pattern.slice(0, star);
+        const suffix = pattern.slice(star + 1);
+        if (subpath.startsWith(prefix) && subpath.endsWith(suffix) && subpath.length >= prefix.length + suffix.length) {
+          const match = subpath.slice(prefix.length, subpath.length - suffix.length);
+          const rawTarget = typeof value === "string" ? value : (value.default ?? value.types ?? "");
+          return rawTarget.replace("*", match);
+        }
+      }
+      return null;
+    };
+
+    const srcFiles = (await listFiles(join(repoRoot, "src"))).filter((f) => f.endsWith(".ts"));
+    expect(srcFiles.length).toBeGreaterThan(0);
+    for (const file of srcFiles) {
+      const rel = relative(repoRoot, file).replaceAll("\\", "/");
+      const target = resolveTarget(`./${rel}`);
+      expect(target, `missing export for ./${rel}`).toBe(`./${rel}`);
+      expect(await Bun.file(join(repoRoot, target!)).exists()).toBe(true);
+    }
+
+    const registryFiles = (await listFiles(join(repoRoot, "registry"))).filter((f) => f.endsWith(".json"));
+    expect(registryFiles.length).toBeGreaterThan(0);
+    for (const file of registryFiles) {
+      const rel = relative(repoRoot, file).replaceAll("\\", "/");
+      const target = resolveTarget(`./${rel}`);
+      expect(target, `missing export for ./${rel}`).toBe(`./${rel}`);
+      expect(await Bun.file(join(repoRoot, target!)).exists()).toBe(true);
+    }
+  });
+
+  test("source, registry, test, governance, and core config files use LF line endings", async () => {
+    const dirs = ["src", "registry", "tests", ".harness", "spec"];
+    const files = [
+      join(repoRoot, "package.json"),
+      join(repoRoot, "tsconfig.json"),
+      join(repoRoot, ".gitattributes"),
+      join(repoRoot, "LICENSE"),
+    ];
+    for (const dir of dirs) {
+      files.push(...(await listFiles(join(repoRoot, dir))));
+    }
+    const crlfFiles: string[] = [];
+    for (const file of files) {
+      const bytes = new Uint8Array(await readFile(file));
+      if (bytes.includes(0x0d)) {
+        crlfFiles.push(relative(repoRoot, file).replaceAll("\\", "/"));
+      }
+    }
+    expect(crlfFiles).toEqual([]);
   });
 });
